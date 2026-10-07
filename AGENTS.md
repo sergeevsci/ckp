@@ -50,6 +50,8 @@ Do not return full build logs when a concise error summary is sufficient.
 
 Use `explore` for repository investigation before implementation when the affected code is unclear.
 
+Use `security` for changes involving authentication, authorization, tenant data, files, external integrations, personal data, secrets, database access, or other security-sensitive behavior.
+
 Use `tester` for:
 - build verification;
 - targeted tests;
