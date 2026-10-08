@@ -88,3 +88,7 @@ docs/handoffs/*.local.md
 
 # Папки с бэкапами
 .obsidian/backups/
+
+data/raw/
+analysis/
+state/
