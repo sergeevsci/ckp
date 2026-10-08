@@ -80,3 +80,11 @@ temp/
 
 # Local handoff drafts, если появятся временные
 docs/handoffs/*.local.md
+
+# Локальный кэш и открытые вкладки Obsidian
+.obsidian/workspace.json
+.obsidian/graph.json
+.obsidian/appearance.json
+
+# Папки с бэкапами
+.obsidian/backups/
