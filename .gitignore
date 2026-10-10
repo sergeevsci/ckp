@@ -98,3 +98,10 @@ state/
 analysis/*
 !analysis/verdicts/
 !analysis/verdicts/**
+
+# Reproducible Liders Telegram analysis code; generated chat-derived data stays ignored
+!analysis/liders_pipeline.py
+!analysis/test_liders_pipeline.py
+
+# Confidential Liders aggregate generated from the private Telegram export
+reports/LIDERS_CHZ_MANUFACTURERS_REPORT.md
