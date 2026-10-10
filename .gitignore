@@ -92,3 +92,9 @@ docs/handoffs/*.local.md
 data/raw/
 analysis/
 state/
+
+# Reproducible active-verdict analysis and requested deliverables
+!analysis/
+analysis/*
+!analysis/verdicts/
+!analysis/verdicts/**

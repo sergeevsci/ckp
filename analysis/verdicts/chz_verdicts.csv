@@ -1,0 +1,86 @@
+﻿document_date,document_number,nomenclature_id,nomenclature,characteristic,reason_raw,primary_category,chz_categories,matched_rule
+2025-04-03 00:02:49,000001290,77 560,"Йогурт с драже злаковые шарики в белом и мол. шок. 2,5%",МАДАНИР ООО,нет даты изготовления и ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2025-04-14 21:06:41,000001562,90 002,Паста Коровка из Кореновки Мягкий молочный шоколад с фундуком 330 г,,Чз задвоенное,CHZ_DUPLICATE,CHZ_DUPLICATE,duplicate:duplicate_or_double_marking
+2025-04-21 20:32:57,000001729,58 703,Сыр Маасдам Савушкин продукт Брест-Литовск 45% полутвердый нарезка 130 г,,ЧЗ не проходит,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2025-05-27 21:21:02,000002507,96 726,"Морс брусничный газированный, 300 мл",,ЧЗ сканируется как просрок,CHZ_EXPIRED,CHZ_EXPIRED,status:expired
+2025-06-12 21:27:06,000002891,51 956,Паштет Setra из индейки 100 г,,ЧЗ переклеен,CHZ_RELABEL,CHZ_RELABEL,physical:relabelled_chz
+2025-06-17 21:04:17,000002997,89 060,Пломбир из козьего молока с шоколадным топпингом,,Проблема с ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2025-08-04 20:08:19,000004069,90 002,Паста Коровка из Кореновки Мягкий молочный шоколад с фундуком 330 г,,Сомнительный ЧЗ,CHZ_SUSPICIOUS,CHZ_SUSPICIOUS,suspicious:suspicious_chz_or_code_search
+2025-08-24 21:09:06,000004491,72 306,Напиток газированный Coca-Cola Zero безалкогольный 500 мл,,нечитаемое ЧЗ,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2025-09-07 20:23:38,000004777,66 782,Сок Сады Придонья томат с солью с мякотью 1 л,,Проблемы с ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2025-10-17 20:12:37,000005715,68 866,Корм влажный для взрослых кошек Felix Аппетитные кусочки курица в желе 75 г,,Не проходит проверку ЧЗ,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2025-10-24 20:17:33,000005858,66 783,Сок Сады Придонья яблоко вишня осветленный восстановленный 1 л,,Проблема с ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2025-11-03 21:43:08,000006048,103 018,"Напиток газированный Ramune со вкусом клубники стекло 200 мл, Япония",,ЧЗ бьется с ошибкой,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2025-11-04 20:07:02,000006078,103 019,"Напиток газированный Ramune со вкусом Юдзу стекло 200 мл, Япония",,ЧЗ не читается,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2025-11-14 20:44:09,000006307,107 984,"Какао-масло натуральное, колотое",,нет ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2025-11-16 21:22:17,000006336,33 306,Корм сухой Perfect Fit для стерилизованных кошек с курицей 650 г,,ЧЗ с ошибкой,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2025-11-16 21:22:18,000006337,106 445,"Лакомство для собак ""Мини колбаски оленьи""",,чз не бьется,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2025-11-20 21:24:32,000006432,20 382,Масло кукурузное нерафинированное,,нет ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2025-11-27 14:23:36,000006578,70 043,"Икра кеты зернистая соленая ж/б зам., 140 г",Власов Виктор Александрович ИП,Согласовано под ГП приемка партии от 16.09.25 с несоответствием даты годен до в ЧЗ (15.09.27) и согласно маркировке на товаре (16.09.27),CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2025-12-08 20:37:43,000006844,68 542,Корм влажный Purina one для кошек с чувствительным пищеварением курица морковь 75 г,,ЧЗ с ошибкой,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2025-12-10 21:04:12,000006916,68 542,Корм влажный Purina one для кошек с чувствительным пищеварением курица морковь 75 г,,ЧЗ задвоенный,CHZ_DUPLICATE,CHZ_DUPLICATE,duplicate:duplicate_or_double_marking
+2025-12-10 21:04:12,000006917,81 388,Масло оливковое Olive-pomace oil для жарки,,ЧЗ сомнительный товар,CHZ_WRONG_PRODUCT,CHZ_WRONG_PRODUCT,wrong_product:other_or_suspicious_product
+2025-12-30 19:44:45,000007375,58 703,Сыр Маасдам Савушкин продукт Брест-Литовск 45% полутвердый нарезка 130 г,,Проблемы с ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-01-03 20:02:05,000007403,109 486,"Влажный корм для котят, беременных и кормящих кошек ""Индейка нежные ломтики в соусе"" 80г",,Ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-01-13 18:32:54,000007573,98 066,Масло оливковое Canoliva Extra Virgin стекло 1 л Испания,,Усиление по ЧЗ. Расширенная увеличенная выборка. Поиск кодов не введенных в оборот (сомнительный),CHZ_NOT_IN_CIRCULATION,CHZ_NOT_IN_CIRCULATION;CHZ_SUSPICIOUS,status:not_in_circulation;suspicious:suspicious_chz_or_code_search
+2026-01-13 18:32:54,000007575,81 388,Масло оливковое Olive-pomace oil для жарки,,Усиление по ЧЗ. Расширенная увеличенная выборка. Поиск кодов не введенных в оборот (сомнительный),CHZ_NOT_IN_CIRCULATION,CHZ_NOT_IN_CIRCULATION;CHZ_SUSPICIOUS,status:not_in_circulation;suspicious:suspicious_chz_or_code_search
+2026-02-03 20:26:21,000008118,99 901,"Медовуха ""Мёд и Виноград""",,чз не бьется,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2026-02-11 20:07:24,000008313,110 766,"Напиток ""Чай персик-абрикос"" с яблочным соком, 250 мл",,Задвоение ЧЗ,CHZ_DUPLICATE,CHZ_DUPLICATE,duplicate:duplicate_or_double_marking
+2026-02-28 20:34:52,000008712,34 023,Холодный зеленый чай Lipton 1 л,,ЧЗ выдает ошибку,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-03-08 19:40:53,000008887,56 786,Мороженое молочное протеиновое Bombbar Соленая карамель со сливками 150 г,,Проблема с ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-03-11 20:24:39,000008948,117 173,Напиток газированный Pepsi безалкогольный ж/б 330 мл,,Нет ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-03-23 20:47:10,000009176,119 389,"Пиво ""Гиннесс Драфт Стаут"" темное фильтр., 2х*0,44 л (подарочный набор с бокалом)",,неверный чз,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-03-30 20:39:33,000009333,40 099,Масло подсолнечное Олейна рафинированное дезодорированное 1 л,,Проблема с ЧЗ (товар не введен в оборот),CHZ_NOT_IN_CIRCULATION,CHZ_NOT_IN_CIRCULATION;CHZ_ERROR,status:not_in_circulation;error:error_problem_wrong_malformed_or_mismatch
+2026-03-30 20:39:34,000009339,90 005,Салфетки влажные Smart medical антисептические 20 шт,,ЧЗ списан,CHZ_WRITTEN_OFF_OR_SOLD,CHZ_WRITTEN_OFF_OR_SOLD,status:written_off_or_sold
+2026-03-31 20:31:45,000009348,120 933,Напиток безалкогольный Dr. Pepper Зеро газированный ж/б 330 мл,,ЧЗ уже продан,CHZ_WRITTEN_OFF_OR_SOLD,CHZ_WRITTEN_OFF_OR_SOLD,status:written_off_or_sold
+2026-03-31 20:31:46,000009355,117 173,Напиток газированный Pepsi безалкогольный ж/б 330 мл,,нет ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-01 20:35:55,000009367,97 192,"Сок яблоко-айва прямого отжима, 1 л",,ЧЗ от другого товара,CHZ_WRONG_PRODUCT,CHZ_WRONG_PRODUCT,wrong_product:other_or_suspicious_product
+2026-04-06 20:16:07,000009473,56 411,"Напиток ""Пряная вишня"", 450 мл",,нет даты изготовления и ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-06 20:16:08,000009487,71 791,Напиток газированный Coca-Cola Zero пэт 1 л,,ошибка в ЧЗ на этикетке,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-04-08 21:20:50,000009538,90 528,"Пасха творожная с шоколадной крошкой, 250 г",,нет чз,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-09 21:09:26,000009567,73 991,"Пасха творожная с изюмом, 250 г",,нет чз и даты,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-09 21:09:27,000009570,90 528,"Пасха творожная с шоколадной крошкой, 250 г",,нет чз и даты,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-09 21:09:27,000009573,107 422,"Пасха творожная с курагой, 250 г",,нет чз и даты,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-09 21:09:27,000009574,118 674,"Пасха творожная с клюквой, 250 г",,проблема с чз,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-04-10 19:52:37,000009592,62 094,"Пасха творожная с изюмом, 500 г",,нет ЧЗ и даты изготовления,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-10 19:52:37,000009594,73 991,"Пасха творожная с изюмом, 250 г",,нет ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-11 20:23:54,000009595,61 839,"Пасха творожная с шоколадной крошкой, 500 г",,нет ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-04-30 20:40:24,000010021,74 692,"Витамины группы B, спрей, 50 мл",,ЧЗ срок истек,CHZ_EXPIRED,CHZ_EXPIRED,status:expired
+2026-05-07 19:54:07,000010207,90 016,"Напиток ""Взлет"" тонизирующий энергетический ж/б, 330 мл",,Ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-05-07 20:10:27,000010228,109 391,"Мороженое сливочное ""Джелато базилик-вишня""",,Ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-05-26 20:43:36,000010675,56 510,"Молоко Правильное молоко пастеризованное 3,2-4% 2 л",,не сканируется ЧЗ/выдает ошибку,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED;CHZ_ERROR,scan:not_read_scanned_hit_or_passed;error:error_problem_wrong_malformed_or_mismatch
+2026-05-27 20:45:45,000010687,90 344,"Вода кокосовая газированная (с сахаром), 325 мл",,задвоение ЧЗ,CHZ_DUPLICATE,CHZ_DUPLICATE,duplicate:duplicate_or_double_marking
+2026-05-29 20:09:42,000010706,56 786,Мороженое молочное протеиновое Bombbar Соленая карамель со сливками 150 г,,нет ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-05-30 19:59:09,000010729,97 192,"Сок яблоко-айва прямого отжима, 1 л",,неверно пробивается ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-06-01 19:55:34,000010788,97 192,"Сок яблоко-айва прямого отжима, 1 л",,По ЧЗ другой товар,CHZ_WRONG_PRODUCT,CHZ_WRONG_PRODUCT,wrong_product:other_or_suspicious_product
+2026-06-01 19:55:34,000010790,56 510,"Молоко Правильное молоко пастеризованное 3,2-4% 2 л",,Ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-07-04 20:50:06,000011533,103 387,"Бумага туалетная влажная, 78 шт",,ЧЗ (Некорректная структура кода маркировки),CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-07-11 20:33:02,000011665,83 361,"Кефир 2,5% в бутылке 900 г_РП",,Чз не пробивается/пробивается с ошибкой,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED;CHZ_ERROR,scan:not_read_scanned_hit_or_passed;error:error_problem_wrong_malformed_or_mismatch
+2026-07-15 20:07:32,000011753,70 641,Крем взбитый ультрапастеризованный HuLaLa 250 г,,проблема с ЧЗ (не введен в оборот),CHZ_NOT_IN_CIRCULATION,CHZ_NOT_IN_CIRCULATION;CHZ_ERROR,status:not_in_circulation;error:error_problem_wrong_malformed_or_mismatch
+2026-07-29 20:31:21,000012008,112 921,"Пенка для умывания ""Огуречная"" с пантенолом",,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-08-09 19:51:52,000012221,103 387,"Бумага туалетная влажная, 78 шт",,проблема с ЧЗ (некорректная структура кода маркировки),CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-08-09 19:51:52,000012225,114 138,"Сыр ""Серанто"" (6 мес.) колотый, 100 г",,нет этикетки с датой производства и ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-08-24 20:23:40,000012498,118 456,"Мороженое эскимо пломбир ""гранулированный"" с малиновым сорбетом в молочном шоколаде",,нечитаемый чз,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2026-08-25 20:03:32,000012531,124 517,"Спирали от комаров и летающих насекомых, 12 шт, 2 подставки",,нет даты изготовления и ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-08-31 20:06:05,000012635,43 806,Зубная паста Lion Systema tartar для профилактики против образования зубного камня 120 г,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-09-03 20:03:45,000012715,37 606,Заправка для первых блюд,,двойная маркировка ЧЗ,CHZ_DUPLICATE,CHZ_DUPLICATE,duplicate:duplicate_or_double_marking
+2026-09-06 20:31:41,000012766,117 027,Флипсы Smoki Original с арахисом 50 г,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-09-06 20:31:41,000012767,72 347,Вода минеральная Набеглави газированная 500 мл,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-09-08 20:40:05,000012854,37 606,Заправка для первых блюд,,двойная маркировка ЧЗ,CHZ_DUPLICATE,CHZ_DUPLICATE,duplicate:duplicate_or_double_marking
+2026-09-21 20:24:24,000013142,20 340,Кардамон молотый,,двойная маркировка ЧЗ и не считывается ЧЗ,CHZ_DUPLICATE,CHZ_DUPLICATE;CHZ_NOT_SCANNED,duplicate:duplicate_or_double_marking;scan:not_read_scanned_hit_or_passed
+2026-09-21 20:24:26,000013153,120 913,"Мороженое ""Малина"" с фруктовыми кусочками в вафельном стаканчике",,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-09-24 19:50:57,000013258,49 324,Шоколад молочный с фундуком,,неверный ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-09-25 19:19:15,000013264,122 781,"Напиток ""Лимон"" с витамином С, 500 мл",,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-09-25 19:19:16,000013268,49 324,Шоколад молочный с фундуком,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-09-29 19:23:56,000013339,70 345,"Напиток ""Груша"" безалкогольный газ., 330 мл",,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-09-29 19:23:58,000013347,104 524,"Аджика, 200 г (острая)",,нет ЧЗ,CHZ_MISSING,CHZ_MISSING,missing:no_or_absent_before_chz
+2026-09-30 20:29:54,000013364,55 546,"Сыр ""Сиртаки"" для греческого салата 35%, 200г",,не считывается ЧЗ,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2026-10-01 19:54:14,000013390,249,Пломбир,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-10-02 19:31:20,000013406,27 027,Пломбир с изюмом в ваф. стаканчике,,не считывается ЧЗ,CHZ_NOT_SCANNED,CHZ_NOT_SCANNED,scan:not_read_scanned_hit_or_passed
+2026-10-04 18:32:23,000013431,70 754,Творог с черной смородиной 5%,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-10-04 18:32:23,000013433,70 755,Творог с малиной 5%,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-10-05 20:43:52,000013445,50 351,"Сыр ""Маасдам"", 200 г",,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-10-05 20:43:52,000013447,24 015,"Шпроты в масле из балтийской кильки, 160 г",,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-10-05 20:43:52,000013448,20 685,Приправа для салатов,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-10-05 20:43:53,000013451,70 755,Творог с малиной 5%,,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
+2026-10-05 20:43:54,000013454,118 481,"Сливки безлактозные ультрапастеризованные 10%, 200 мл",,ошибка ЧЗ,CHZ_ERROR,CHZ_ERROR,error:error_problem_wrong_malformed_or_mismatch
