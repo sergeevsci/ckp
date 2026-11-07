@@ -1,0 +1,36 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ckp}
+    username: ${DATABASE_USER:ckp}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  servlet:
+    multipart:
+      enabled: false
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+  tomcat:
+    max-http-form-post-size: 5MB
+ckp:
+  security:
+    allowed-origins: ${CKP_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8080,http://localhost:8081}
+  bootstrap:
+    username: ${CKP_ADMIN_USER:admin}
+    password: ${CKP_ADMIN_PASSWORD:}
+    organization-name: ${CKP_ORGANIZATION_NAME:Учебный производитель}
+    inn: ${CKP_ORGANIZATION_INN:}
+  chz:
+    mode: ${CKP_CHZ_MODE:MOCK}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

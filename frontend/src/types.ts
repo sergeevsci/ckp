@@ -1,0 +1,104 @@
+export interface User {
+  username: string;
+  organizationId: string;
+  organizationName: string;
+  role: string;
+}
+
+export interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  gtin: string;
+  unit: string;
+  productGroup: string;
+  veterinaryRequired: boolean;
+  barcodes: { kind: string; value: string; format: string }[];
+}
+
+export interface ShipmentSummary {
+  id: string;
+  reference: string;
+  manufacturer: string;
+  plannedShipDate: string;
+  lineCount: number;
+  status: string;
+}
+
+export interface ShipmentLine {
+  id: string;
+  sku: string;
+  batchNumber: string;
+  productionDate: string;
+  expiryDate: string;
+  quantity: number;
+  unit: string;
+  unitBarcode: string;
+  groupBarcode: string;
+  codes: { id: string; raw: string; identity: string; gtin: string }[];
+}
+
+export interface Shipment {
+  id: string;
+  reference: string;
+  manufacturer: string;
+  plannedShipDate: string;
+  lines: ShipmentLine[];
+}
+
+export interface Verification {
+  id: string;
+  shipmentId: string;
+  mode: string;
+  status: string;
+  realReadiness: string;
+  executionState: string;
+  ruleVersion: string;
+  checkedAt: string;
+  limitations: string[];
+  results: {
+    ruleId: string;
+    objectId: string;
+    status: string;
+    severity: string;
+    source: string;
+    explanation: string;
+    recommendation: string;
+    checkedAt: string;
+  }[];
+}
+
+export type ScanStep = 'GROUP' | 'UNIT' | 'MARKING';
+export interface ScanEvent {
+  id: string;
+  operator: string;
+  occurredAt: string;
+  lineId: string;
+  step: ScanStep;
+  raw: string;
+  identity: string;
+  status: string;
+  reason: string;
+}
+export interface ScanSession {
+  id: string;
+  shipmentId: string;
+  status: string;
+  events?: ScanEvent[];
+}
+
+export interface VeterinaryDocument {
+  id?: string;
+  number: string;
+  batchNumber: string;
+  sku: string;
+  quantity: number;
+  unit: string;
+  productionDate: string;
+  expiryDate: string;
+  sender: string;
+  recipient: string;
+  senderSite: string;
+  recipientSite: string;
+  status: string;
+}
