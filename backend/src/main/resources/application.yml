@@ -16,6 +16,7 @@ spring:
     multipart:
       enabled: false
 server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
   error:
     include-message: never
     include-stacktrace: never
@@ -23,7 +24,7 @@ server:
     max-http-form-post-size: 5MB
 ckp:
   security:
-    allowed-origins: ${CKP_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8080,http://localhost:8081}
+    allowed-origins: ${CKP_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080,http://localhost:8081,http://127.0.0.1:8081}
   bootstrap:
     username: ${CKP_ADMIN_USER:admin}
     password: ${CKP_ADMIN_PASSWORD:}

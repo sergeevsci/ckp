@@ -57,6 +57,7 @@ export interface Verification {
   checkedAt: string;
   limitations: string[];
   snapshot?: {
+    shipment?: Shipment;
     physicalSamples?: ScanSession[];
     aggregation?: unknown;
   };

@@ -47,6 +47,12 @@ export function Reports({ api, shipmentId }: { api: Api; shipmentId: string }) {
 
   const state = selected ? reportState(selected) : 'UNCONFIRMED';
   const mock = state === 'MOCK';
+  const objectLabels = new Map<string, string>();
+  for (const line of selected?.snapshot?.shipment?.lines ?? []) {
+    const label = `${line.sku} · партия ${line.batchNumber}`;
+    objectLabels.set(line.id, label);
+    line.codes.forEach((code, index) => objectLabels.set(code.id, `${label} · КИ: ${code.identity || `нераспознанный код №${index + 1}`}`));
+  }
   const incomplete = state === 'UNCONFIRMED';
   return <div className="stack">
     <section className="card"><div className="section-heading"><div><h2>Проверка поставки</h2><p className="muted">Правила и внешние источники определяет backend.</p></div><div className="actions"><button disabled={busy || exporting || !reports} onClick={() => setRefresh(value => value + 1)}>Обновить историю</button><button className="primary" disabled={busy || !reports} onClick={verify}>{busy ? 'Проверяем…' : 'Запустить проверку'}</button></div></div>
@@ -71,6 +77,7 @@ export function Reports({ api, shipmentId }: { api: Api; shipmentId: string }) {
       <h3>Результаты правил <Badge>{selected.results.length}</Badge></h3>
       {!selected.results.length ? <p className="muted">Сервер не вернул результатов правил.</p> : <div className="rule-list">{selected.results.slice(page * 50, (page + 1) * 50).map((result, index) => <article className="rule" key={`${result.ruleId}-${result.objectId}-${index}`}>
         <div className="section-heading"><strong className="mono">{result.ruleId}</strong><div className="actions"><Badge>{result.severity}</Badge><Badge>{result.status}</Badge></div></div>
+        {objectLabels.has(result.objectId) && <p className="mono break">{objectLabels.get(result.objectId)}</p>}
         <p>{result.explanation}</p>{result.recommendation && <p className="recommendation">Что сделать: {result.recommendation}</p>}
         <small className="muted break">Объект: {result.objectId || 'поставка'} · Источник: {result.source} · {dateTime(result.checkedAt)}</small>
       </article>)}</div>}

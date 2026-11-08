@@ -14,6 +14,7 @@ import ru.ckp.shared.ApiException;
 import ru.ckp.shared.Audit;
 import ru.ckp.shipment.ShipmentService;
 import ru.ckp.scanning.ScanService;
+import ru.ckp.aggregation.AggregationService;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
@@ -35,11 +36,15 @@ public class VerificationService {
     private final TransactionTemplate transactions;
     private final Audit audit;
     private final ScanService scanning;
+    private final AggregationService aggregation;
     public VerificationService(ShipmentService shipments,CatalogService catalog,VerificationEngine engine,RuleProfiles profiles,
                                ChzGateway chz,VeterinaryService veterinary,VerificationRepository runs,ObjectMapper mapper,
-                               TransactionTemplate transactions,Audit audit,ScanService scanning) {
+                               TransactionTemplate transactions,Audit audit,ScanService scanning,AggregationService aggregation) {
         this.shipments=shipments; this.catalog=catalog; this.engine=engine; this.profiles=profiles;
-        this.chz=chz; this.veterinary=veterinary; this.runs=runs; this.mapper=mapper; this.transactions=transactions; this.audit=audit; this.scanning=scanning;
+        this.chz=chz; this.veterinary=veterinary; this.runs=runs; this.mapper=mapper;
+        this.transactions=new TransactionTemplate(Objects.requireNonNull(transactions.getTransactionManager()));
+        this.transactions.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        this.audit=audit; this.scanning=scanning; this.aggregation=aggregation;
     }
 
     // No database transaction spans the remote call. Shipment/catalog are create-only snapshots in MVP.
@@ -60,6 +65,7 @@ public class VerificationService {
         var evidenceSnapshot=List.copyOf(evidence);
         return transactions.execute(tx -> {
             findings.addAll(veterinary.evaluate(actor.organizationId(),shipment,products,now));
+            findings.addAll(aggregation.evaluate(actor.organizationId(),shipment,now));
             var samples=scanning.list(actor.organizationId(),shipmentId);
             if (samples.isEmpty()) findings.add(Finding.of("PHYSICAL_SAMPLE",shipmentId.toString(),"NOT_APPLICABLE","SCANNER",
                     "Необязательная физическая выборка не выполнялась",now));
@@ -71,12 +77,13 @@ public class VerificationService {
             run.realReadiness="HOLD".equals(run.status)?"HOLD":"INCOMPLETE";
             run.executionState="COMPLETED"; run.ruleVersion=profiles.getVersion(); run.checkedAt=now;
             List<String> limitations=new ArrayList<>(List.of("Область отчёта: локальные данные и доступные сведения ЧЗ; не разрешение на отгрузку",
-                    "Криптохвост, полномочия на отгрузку и УПД не проверены", "Агрегация не проверена", "Физическая выборка не доказывает качество всей партии"));
+                    "Криптохвост, полномочия на отгрузку и УПД не проверены", "Агрегация проверяется только локально; состав ГИС МТ не запрашивался", "Физическая выборка не доказывает качество всей партии"));
             if ("MOCK".equals(run.mode)) limitations.add("ЧЗ: синтетические ответы MOCK, государственная проверка не выполнялась");
             run.limitations=json(limitations);
             run.snapshot=json(Map.of("shipment",shipment,"catalog",products,"chzEvidence",evidenceSnapshot,
                     "ruleProfiles",profiles.snapshotFor(actor.organizationId(),products.stream().map(CatalogService.ProductView::productGroup).toList()),
-                    "veterinaryDocuments",veterinary.list(actor.organizationId(),shipmentId),"physicalSamples",samples));
+                    "veterinaryDocuments",veterinary.list(actor.organizationId(),shipmentId),"physicalSamples",samples,
+                    "aggregation",aggregation.get(actor.organizationId(),shipmentId)));
             for (Finding f:findings) {
                 VerificationRun.Result r=new VerificationRun.Result(); r.id=UUID.randomUUID(); r.organizationId=run.organizationId;
                 r.ordinal=run.results.size()+1; r.ruleId=f.ruleId(); r.objectId=f.objectId(); r.status=f.status(); r.severity=f.severity();

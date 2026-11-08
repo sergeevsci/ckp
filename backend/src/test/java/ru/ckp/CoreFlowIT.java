@@ -148,4 +148,13 @@ class CoreFlowIT {
         assertThat(report.path("status").asText()).isEqualTo("HOLD");
         user(); call(get("/api/v1/shipments/"+id+"/veterinary-documents"),404);
     }
+    @Test void optionalAggregationIsIncludedInImmutableReport() throws Exception {
+        for (var scenario:new String[]{"MULTI_BATCH","INVALID_AGGREGATION"}) {
+            var shipment=demo(scenario); String id=shipment.path("id").asText();
+            var report=call(post("/api/v1/shipments/"+id+"/verifications"),201);
+            assertThat(report.path("status").asText()).isEqualTo(scenario.equals("MULTI_BATCH")?"PASS":"HOLD");
+            assertThat(report.path("snapshot").path("aggregation").path("packages").size()).isEqualTo(1);
+            assertThat(report.path("snapshot").path("aggregation").path("packages").get(0).path("children").size()).isEqualTo(scenario.equals("MULTI_BATCH")?25:26);
+        }
+    }
 }

@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import ru.ckp.catalog.CatalogService;
 import ru.ckp.documents.VeterinaryService;
+import ru.ckp.aggregation.AggregationService;
 import ru.ckp.identity.TenantPrincipal;
 import ru.ckp.integration.chz.ChzGateway;
 import ru.ckp.shared.ApiException;
@@ -17,7 +18,8 @@ public class DemoController {
     private final ShipmentService shipments;
     private final ChzGateway chz;
     private final VeterinaryService veterinary;
-    public DemoController(CatalogService catalog,ShipmentService shipments,ChzGateway chz,VeterinaryService veterinary) { this.catalog=catalog; this.shipments=shipments; this.chz=chz; this.veterinary=veterinary; }
+    private final AggregationService aggregation;
+    public DemoController(CatalogService catalog,ShipmentService shipments,ChzGateway chz,VeterinaryService veterinary,AggregationService aggregation) { this.catalog=catalog; this.shipments=shipments; this.chz=chz; this.veterinary=veterinary; this.aggregation=aggregation; }
     @PostMapping("/{scenario}") @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @Transactional public ShipmentService.ShipmentView create(@AuthenticationPrincipal TenantPrincipal user,@PathVariable String scenario) {
         if (!"MOCK".equals(chz.mode())) throw ApiException.invalid("Учебные сценарии доступны только в MOCK");
@@ -30,6 +32,14 @@ public class DemoController {
                     || !found.get().barcodes().containsAll(product.barcodes())) throw ApiException.invalid("Учебный SKU занят другим товаром");
         }
         var shipment=shipments.create(user,DemoFixtures.shipment(scenario));
+        if ("MULTI_BATCH".equals(scenario) || "INVALID_AGGREGATION".equals(scenario)) {
+            entityManager.flush();
+            var contents=new java.util.ArrayList<>(shipment.lines().getFirst().codes().stream()
+                    .map(code -> new AggregationService.ContentInput("CODE",code.identity())).toList());
+            if ("INVALID_AGGREGATION".equals(scenario)) contents.add(contents.getFirst());
+            aggregation.create(user,shipment.id(),new AggregationService.ImportInput(List.of(
+                    new AggregationService.PackageInput("DEMO-KITU-25","KITU",contents))));
+        }
         if ("VSD_BATCH_MISMATCH".equals(scenario)) {
             // Flush the JPA insert before the JDBC document importer locks its parent shipment.
             entityManager.flush();

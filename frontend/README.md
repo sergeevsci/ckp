@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Откройте адрес, выведенный Vite (обычно `http://localhost:5173`). `/api` проксируется на `http://localhost:8080`. Введите существующую учётную запись backend. Авторизация HTTP Basic (UTF-8) хранится только в памяти; после обновления страницы требуется вход. Все API-запросы, включая скачивание CSV, отправляют `Authorization`, `X-CKP-Request: true`, `Content-Type: application/json`.
+Откройте адрес, выведенный Vite (обычно `http://localhost:5173`). `/api` проксируется на `http://127.0.0.1:8080`. Введите существующую учётную запись backend. Авторизация HTTP Basic (UTF-8) хранится только в памяти; после обновления страницы требуется вход. Все API-запросы, включая скачивание CSV, отправляют `Authorization`, `X-CKP-Request: true`, `Content-Type: application/json`.
 
 ```sh
 npm test

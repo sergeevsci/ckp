@@ -17,6 +17,7 @@ services:
   backend:
     build: ./backend
     environment:
+      SERVER_ADDRESS: 0.0.0.0
       DATABASE_URL: jdbc:postgresql://postgres:5432/ckp
       DATABASE_USER: ckp
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}

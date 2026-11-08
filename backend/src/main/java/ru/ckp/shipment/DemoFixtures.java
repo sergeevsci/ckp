@@ -18,7 +18,7 @@ public final class DemoFixtures {
     public static final String UNIT="4601234567893";
     public static final String GROUP="DEMO-BOX-MILK";
     public static final List<String> SCENARIOS=List.of("GOOD","BAD_STATUS","GTIN_MISMATCH","DUPLICATE","BARCODE_MISMATCH",
-            "BAD_DATES","BAD_QUANTITY","MISSING_VSD","VSD_BATCH_MISMATCH","UNAVAILABLE","MULTI_BATCH");
+            "BAD_DATES","BAD_QUANTITY","MISSING_VSD","VSD_BATCH_MISMATCH","UNAVAILABLE","MULTI_BATCH","INVALID_AGGREGATION");
     public static CatalogInput catalog() {
         return new CatalogInput(List.of(product("DEMO-MILK",false),product("DEMO-VET",true)));
     }
@@ -44,7 +44,7 @@ public final class DemoFixtures {
                 new BigDecimal(scenario.equals("BAD_QUANTITY")?"3":"2"),"PCS",vet?"DEMO-VET-UNIT":UNIT,
                 scenario.equals("BARCODE_MISMATCH")?"OTHER-BOX":vet?"DEMO-VET-BOX":GROUP,codes);
         List<LineInput> lines=List.of(line);
-        if (scenario.equals("MULTI_BATCH")) lines=List.of(multi("B-12",12,1,25),multi("B-15",15,26,65));
+        if (scenario.equals("MULTI_BATCH") || scenario.equals("INVALID_AGGREGATION")) lines=List.of(multi("B-12",12,1,25),multi("B-15",15,26,65));
         return new ShipmentInput("DEMO-"+scenario+"-"+UUID.randomUUID().toString().substring(0,8),"Синтетический производитель",
                 LocalDate.of(2026,11,10),lines);
     }
