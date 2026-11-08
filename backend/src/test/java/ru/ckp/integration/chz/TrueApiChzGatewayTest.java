@@ -198,6 +198,50 @@ class TrueApiChzGatewayTest {
     }
 
     @Test
+    void boundsActualResponseBytesForFixedLengthAndChunkedTransfers() {
+        CodeQuery code = query("DEMO0001");
+        String validBody = reply(200, List.of(success(code.identity(), null))).body();
+        int limit = validBody.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        TrueApiChzGateway bounded = new TrueApiChzGateway(new TrueApiTransport(properties(2), true, limit), mapper, tokens);
+        for (Map<String, String> headers : List.of(Map.<String, String>of(), Map.of("Transfer-Encoding", "chunked"))) {
+            server.handler = request -> new LocalTrueApiServer.Reply(200, validBody, headers);
+            assertEquals("AVAILABLE", bounded.check(tenant, List.of(code)).getFirst().outcome());
+            server.requests.clear();
+            // A single trailing whitespace byte makes the JSON valid but exceeds the byte limit.
+            server.handler = request -> new LocalTrueApiServer.Reply(200, validBody + " ", headers);
+            CodeEvidence result = bounded.check(tenant, List.of(code)).getFirst();
+            assertEquals("UNAVAILABLE", result.outcome());
+            assertEquals("CHZ_REQUEST_FAILED", result.reason());
+            assertEquals(1, server.requests.size());
+        }
+    }
+
+    @Test
+    void rejectsTooManyResponseItemsBeforeRefreshingUnauthorizedEntries() {
+        CodeQuery code = query("DEMO0001");
+        List<Object> rows = new ArrayList<>();
+        rows.add(success(code.identity(), null));
+        IntStream.range(0, 1000).forEach(i -> rows.add(error("unrequested-" + i, "401")));
+        server.handler = request -> reply(200, rows);
+        CodeEvidence result = gateway(2).check(tenant, List.of(code)).getFirst();
+        assertEquals("UNAVAILABLE", result.outcome());
+        assertEquals("CHZ_TOO_MANY_RESPONSE_ITEMS", result.reason());
+        assertEquals(1, server.requests.size());
+        verify(tokens, never()).invalidate(any());
+        verify(tokens).token(tenant);
+    }
+
+    @Test
+    void preservesUnrecognizedStatusAsEvidenceForTheApplicationToAssess() {
+        CodeQuery code = query("DEMO0001");
+        server.handler = request -> reply(200, List.of(Map.of("cisInfo", Map.of(
+                "requestedCis", code.identity(), "gtin", MockChzGateway.DEMO_GTIN, "status", "FUTURE_STATUS"))));
+        CodeEvidence result = gateway(0).check(tenant, List.of(code)).getFirst();
+        assertEquals("AVAILABLE", result.outcome());
+        assertEquals("FUTURE_STATUS", result.status());
+    }
+
+    @Test
     void timesOutSlowRequests() {
         server.handler = request -> {
             try {

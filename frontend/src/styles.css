@@ -1,5 +1,3 @@
-@import url('');
-
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #243b3e;
@@ -106,9 +104,15 @@ tr:last-child td { border-bottom: 0; }
 .empty { text-align: center; color: #7b897d; padding: 45px 20px; font-size: 13px; line-height: 1.7; }
 .scope-note { font-size: 11px; color: #859287; line-height: 1.8; border-top: 1px solid var(--line); margin-top: 36px; padding-top: 18px; }
 .json-editor { min-height: 390px; font: 12px/1.7 "Cascadia Code", Consolas, monospace; tab-size: 2; background: #f9fbf8; }
+.json-view { max-height: 360px; overflow: auto; padding: 16px; background: #f6f8f5; border-radius: 8px; font: 12px/1.7 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.aggregation-panel { margin-top: 20px; }
+.physical-summary { margin: 24px 0; padding: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .file-input { padding: 16px; border: 1px dashed #c6d5c9; border-radius: 8px; margin: 24px 0 18px; }
 .file-input input { border: 0; padding: 0; font-size: 12px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pagination { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 18px; font-size: 12px; color: var(--muted); }
+.csv-format { margin: 16px 0; padding: 12px 16px; background: #f6f8f5; border-radius: 8px; }
+.csv-format code { display: block; overflow-wrap: anywhere; font-size: 11px; line-height: 1.8; }
 .back-link { margin-bottom: 22px; font-size: 12px; }
 .tabs { display: flex; gap: 20px; border-bottom: 1px solid #dbe4db; margin-bottom: 24px; overflow-x: auto; }
 .tabs button { border: 0; border-radius: 0; background: transparent; color: #829083; padding: 14px 0; white-space: nowrap; border-bottom: 2px solid transparent; }

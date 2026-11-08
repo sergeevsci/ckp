@@ -86,6 +86,9 @@ public final class TrueApiChzGateway implements ChzGateway {
                 JsonNode root = null;
                 if (status == 200 || status == 404) {
                     root = mapper.readTree(response.body());
+                    if (root != null && root.isArray() && root.size() > BATCH_SIZE) {
+                        return failure(batch, "UNAVAILABLE", "CHZ_TOO_MANY_RESPONSE_ITEMS");
+                    }
                 }
                 boolean unauthorized = status == 401 || containsUnauthorized(root);
                 if (unauthorized) {

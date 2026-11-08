@@ -83,8 +83,8 @@ function Workspace({ api, user, onLogout }: { api: Api; user: User; onLogout: ()
           </div>
           {page === 'shipments' && <Shipments key={revision} api={api} onOpen={setShipmentId} />}
           {page === 'catalog' && <Catalog key={revision} api={api} />}
-          {page === 'new-shipment' && <JsonEditor title="Данные новой поставки" description="Заполните номер, производителя и дату отгрузки. Для каждой строки укажите SKU из каталога, партию, даты, количество и полные коды маркировки. Шаблон нужно заменить вашими данными." initialValue={shipmentTemplate} submitLabel="Создать поставку" onSubmit={async value => openShipment(await api.post<Shipment>('/shipments/import', value))} />}
-          {page === 'import-catalog' && <JsonEditor title="Добавление товаров в каталог" description="Укажите SKU, название, GTIN и штрихкоды. unit: PCS; kind: UNIT или GROUP; format: GS1 или EXACT. Файл и ручное редактирование используют один JSON-запрос." initialValue={catalogTemplate} submitLabel="Импортировать каталог" onSubmit={async value => { await api.post('/catalog/import', value); setRevision(value => value + 1); }} />}
+          {page === 'new-shipment' && <JsonEditor csvKind="shipment" title="Данные новой поставки" description="Заполните номер, производителя и дату отгрузки. Для каждой строки укажите SKU из каталога, партию, даты, количество и полные коды маркировки. Шаблон нужно заменить вашими данными." initialValue={shipmentTemplate} submitLabel="Создать поставку" onSubmit={async value => openShipment(await api.post<Shipment>('/shipments/import', value))} />}
+          {page === 'import-catalog' && <JsonEditor csvKind="catalog" title="Добавление товаров в каталог" description="Укажите SKU, название, GTIN и штрихкоды. unit: PCS; kind: UNIT или GROUP; format: GS1 или EXACT. Файл и ручное редактирование используют один JSON-запрос." initialValue={catalogTemplate} submitLabel="Импортировать каталог" onSubmit={async value => { await api.post('/catalog/import', value); setRevision(value => value + 1); }} />}
           {page === 'demo' && <Demo api={api} onCreated={openShipment} />}
         </>}
         <footer className="scope-note">Контроль маркировки и согласованности данных поставки. HID-сканирование и ВСД — дополнительные проверки; выборочная проверка не подтверждает всю поставку. Режим и ограничения смотрите в отчёте.</footer>
@@ -98,17 +98,19 @@ function Shipments({ api, onOpen }: { api: Api; onOpen: (id: string) => void }) 
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [page, setPage] = useState(0);
   useEffect(() => {
     let active = true; setError(''); setItems(null);
-    api.get<ShipmentSummary[]>('/shipments').then(value => { if (active) setItems(value); }).catch(error => { if (active) setError(errorText(error)); });
+    api.get<ShipmentSummary[]>(`/shipments?page=${page}`).then(value => { if (active) setItems(value); }).catch(error => { if (active) setError(errorText(error)); });
     return () => { active = false; };
-  }, [api, refresh]);
+  }, [api, refresh, page]);
   const filtered = items?.filter(item => `${item.reference} ${item.manufacturer}`.toLocaleLowerCase('ru').includes(filter.toLocaleLowerCase('ru')));
   return <>
-    <div className="stats-grid"><div className="stat"><span>Всего поставок</span><strong>{items?.length ?? '—'}</strong><small>в вашей организации</small></div><div className="stat"><span>Товарных строк</span><strong>{items?.reduce((sum, item) => sum + item.lineCount, 0) ?? '—'}</strong><small>по данным сервера</small></div><div className="stat stat-note"><span>Решение по поставке</span><h3>Начинается с проверки</h3><small>Откройте поставку и запустите проверку. Статус списка не заменяет отчёт.</small></div></div>
+    <div className="stats-grid"><div className="stat"><span>Поставок на странице</span><strong>{items?.length ?? '—'}</strong><small>страница {page + 1} · до 100 записей</small></div><div className="stat"><span>Товарных строк на странице</span><strong>{items?.reduce((sum, item) => sum + item.lineCount, 0) ?? '—'}</strong><small>по данным сервера</small></div><div className="stat stat-note"><span>Решение по поставке</span><h3>Начинается с проверки</h3><small>Откройте поставку и запустите проверку. Статус списка не заменяет отчёт.</small></div></div>
     <section className="card"><div className="section-heading"><h2>Реестр поставок</h2><button onClick={() => setRefresh(value => value + 1)}>Обновить</button></div>
-      <input className="search" aria-label="Поиск поставок" placeholder="Поиск по номеру или производителю…" value={filter} onChange={event => setFilter(event.target.value)} />
+      <input className="search" aria-label="Поиск поставок на текущей странице" placeholder="Поиск на странице по номеру или производителю…" value={filter} onChange={event => setFilter(event.target.value)} />
       {error ? <Alert>{error}</Alert> : !items ? <Loading /> : !filtered?.length ? <div className="empty">{items.length ? 'По вашему запросу ничего не найдено.' : 'Поставок пока нет. Создайте первую поставку или загрузите JSON.'}</div> : <div className="table-scroll"><table><thead><tr><th>Поставка</th><th>Производитель</th><th>Отгрузка</th><th>Строк</th><th>Статус сервера</th><th /></tr></thead><tbody>{filtered.map(item => <tr key={item.id}><td><button className="link" onClick={() => onOpen(item.id)}>{item.reference}</button></td><td>{item.manufacturer}</td><td>{item.plannedShipDate}</td><td>{item.lineCount}</td><td><Badge>{item.status}</Badge></td><td><button className="quiet" aria-label={`Открыть ${item.reference}`} onClick={() => onOpen(item.id)}>→</button></td></tr>)}</tbody></table></div>}
+      <div className="pagination"><span>Страница {page + 1}</span><button disabled={!items || page === 0} onClick={() => setPage(value => value - 1)}>← Назад</button><button disabled={!items || items.length < 100} onClick={() => setPage(value => value + 1)}>Далее →</button></div>
     </section>
   </>;
 }

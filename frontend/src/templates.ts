@@ -21,5 +21,6 @@ export const demoScenarios = [
   ['BARCODE_MISMATCH', 'Несоответствие штрихкода'], ['BAD_DATES', 'Некорректные даты'],
   ['BAD_QUANTITY', 'Несоответствие количества'], ['MISSING_VSD', 'Отсутствует ВСД'],
   ['VSD_BATCH_MISMATCH', 'ВСД другой партии'], ['UNAVAILABLE', 'Источник недоступен'],
-  ['MULTI_BATCH', 'Несколько партий'],
+  ['MULTI_BATCH', 'Несколько партий: 65 кодов, первые 25 в демо-КИТУ'],
+  ['INVALID_AGGREGATION', 'Некорректная агрегация · HOLD'],
 ] as const;

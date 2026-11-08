@@ -3,6 +3,7 @@ package ru.ckp.scanning;
 import jakarta.validation.constraints.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.ckp.catalog.CatalogService;
 import ru.ckp.identity.TenantPrincipal;
@@ -33,14 +34,24 @@ public class ScanService {
     @Transactional public SessionView create(TenantPrincipal actor,UUID shipmentId) {
         shipments.get(actor.organizationId(),shipmentId);
         String digital=digitalStatus(actor.organizationId(),shipmentId);
-        if ("NOT_CHECKED".equals(digital)) throw ApiException.invalid("Сначала выполните цифровую проверку поставки");
+        boolean executed=jdbc.sql("select exists(select 1 from verification_runs where organization_id=? and shipment_id=? and execution_state='COMPLETED')")
+                .params(actor.organizationId(),shipmentId).query(Boolean.class).single();
+        if (!executed) throw ApiException.invalid("Сначала выполните цифровую проверку поставки");
         UUID id=UUID.randomUUID();
         jdbc.sql("insert into scan_sessions(id,organization_id,shipment_id,created_by,created_at,status) values (?,?,?,?,?,?)")
                 .params(id,actor.organizationId(),shipmentId,actor.userId(),Timestamp.from(Instant.now()),"INCOMPLETE").update();
         audit.record(actor,"SCAN_SESSION_CREATE",id);
         return new SessionView(id,shipmentId,"INCOMPLETE",digital,"SAMPLE_ONLY",List.of());
     }
-    @Transactional(readOnly=true) public SessionView get(UUID org,UUID id) { return load(org,id,false); }
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public SessionView get(UUID org,UUID id) { return load(org,id,false); }
+
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public List<SessionView> list(UUID org,UUID shipmentId) {
+        shipments.get(org,shipmentId);
+        return jdbc.sql("select id from scan_sessions where organization_id=? and shipment_id=? order by created_at,id")
+                .params(org,shipmentId).query(UUID.class).list().stream().map(id -> load(org,id,false)).toList();
+    }
 
     @Transactional public SessionView append(TenantPrincipal actor,UUID id,EventInput input) {
         var session=load(actor.organizationId(),id,true);

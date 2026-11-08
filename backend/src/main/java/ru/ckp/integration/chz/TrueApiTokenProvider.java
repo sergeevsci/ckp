@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.http.HttpResponse;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ public final class TrueApiTokenProvider implements TokenProvider {
     private final ObjectMapper mapper;
     private final TenantCredentialResolver credentials;
     private final ChzSigner signer;
+    private final Clock clock;
     private final Map<AccessContext, CachedToken> tokens = new HashMap<>();
 
     public TrueApiTokenProvider(ChzProperties properties, ObjectMapper mapper,
@@ -29,10 +31,16 @@ public final class TrueApiTokenProvider implements TokenProvider {
 
     TrueApiTokenProvider(TrueApiTransport transport, ObjectMapper mapper,
                          TenantCredentialResolver credentials, ChzSigner signer) {
+        this(transport, mapper, credentials, signer, Clock.systemUTC());
+    }
+
+    TrueApiTokenProvider(TrueApiTransport transport, ObjectMapper mapper,
+                         TenantCredentialResolver credentials, ChzSigner signer, Clock clock) {
         this.transport = transport;
         this.mapper = mapper;
         this.credentials = credentials;
         this.signer = signer;
+        this.clock = clock;
     }
 
     @Override
@@ -50,7 +58,7 @@ public final class TrueApiTokenProvider implements TokenProvider {
                 || !transport.configured()) {
             throw new ChzAuthenticationException("CHZ_AUTH_NOT_CONFIGURED", false);
         }
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         tokens.values().removeIf(cached -> !cached.expiresAt().isAfter(now.plusSeconds(30)));
         CachedToken cached = tokens.get(context);
         if (cached != null && cached.credentials().equals(configured)) {
@@ -84,7 +92,7 @@ public final class TrueApiTokenProvider implements TokenProvider {
                     expiresAt = suppliedExpiry;
                 }
             }
-            if (!expiresAt.isAfter(Instant.now().plusSeconds(30))) {
+            if (!expiresAt.isAfter(clock.instant().plusSeconds(30))) {
                 throw new ChzAuthenticationException("CHZ_EXPIRED_AUTH_TOKEN", false);
             }
             tokens.put(context, new CachedToken(value, expiresAt, configured));

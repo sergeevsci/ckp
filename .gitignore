@@ -21,6 +21,10 @@ target/
 build/
 
 # Logs
+node_modules/
+dist/
+playwright-report/
+test-results/
 logs/
 *.log
 

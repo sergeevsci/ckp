@@ -23,13 +23,15 @@ public final class MockChzGateway implements ChzGateway {
 
     private CodeEvidence evidence(String identity, Instant now) {
         if (INTRODUCED.contains(identity)) {
-            return new CodeEvidence(identity, "MOCK", "AVAILABLE", DEMO_GTIN, "INTRODUCED", null, now, null);
+            // Explicit synthetic registry: 25 units in B-12, 40 units in B-15. Never infer from the request's batch.
+            int index = Integer.parseInt(identity.substring(identity.length() - 4));
+            return new CodeEvidence(identity, "MOCK", "AVAILABLE", DEMO_GTIN, "INTRODUCED", index <= 25 ? "B-12" : "B-15", now, null);
         }
         if ((PREFIX + "DEMO_BAD_STATUS").equals(identity)) {
-            return new CodeEvidence(identity, "MOCK", "AVAILABLE", DEMO_GTIN, "EMITTED", null, now, null);
+            return new CodeEvidence(identity, "MOCK", "AVAILABLE", DEMO_GTIN, "EMITTED", "B-12", now, null);
         }
         if ((PREFIX + "DEMO_BAD_GTIN").equals(identity)) {
-            return new CodeEvidence(identity, "MOCK", "AVAILABLE", OTHER_GTIN, "INTRODUCED", null, now, null);
+            return new CodeEvidence(identity, "MOCK", "AVAILABLE", OTHER_GTIN, "INTRODUCED", "B-12", now, null);
         }
         if ((PREFIX + "DEMO_UNAVAILABLE").equals(identity)) {
             return new CodeEvidence(identity, "MOCK", "UNAVAILABLE", null, null, null, now, "MOCK_UNAVAILABLE");

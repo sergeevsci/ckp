@@ -13,7 +13,7 @@ class MockChzGatewayTest {
     private final AccessContext tenant = new AccessContext(UUID.randomUUID(), "7701234567");
 
     @Test
-    void supportsExactlyThe65IntroducedFixturesWithoutInventingBatchNumbers() {
+    void supportsExactlyThe65IntroducedFixturesWithExplicitSyntheticBatches() {
         List<CodeQuery> queries = IntStream.rangeClosed(1, 65)
                 .mapToObj(i -> query(String.format(Locale.ROOT, "DEMO%04d", i))).toList();
         List<CodeEvidence> evidence = gateway.check(tenant, queries);
@@ -25,7 +25,7 @@ class MockChzGatewayTest {
             assertEquals("AVAILABLE", item.outcome());
             assertEquals("INTRODUCED", item.status());
             assertEquals(MockChzGateway.DEMO_GTIN, item.gtin());
-            assertNull(item.partyNumber());
+            assertEquals(i < 25 ? "B-12" : "B-15", item.partyNumber());
             assertNotNull(item.receivedAt());
         }
         assertEquals("MOCK", gateway.mode());
@@ -49,7 +49,9 @@ class MockChzGatewayTest {
         assertEquals(MockChzGateway.OTHER_GTIN, result.get(1).gtin());
         assertEquals("UNAVAILABLE", result.get(2).outcome());
         assertNull(result.get(2).status());
-        assertTrue(result.stream().allMatch(item -> item.partyNumber() == null));
+        assertEquals("B-12", result.get(0).partyNumber());
+        assertEquals("B-12", result.get(1).partyNumber());
+        assertNull(result.get(2).partyNumber());
     }
 
     @Test

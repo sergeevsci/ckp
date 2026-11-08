@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { errorText } from './api';
+import { csvHeaders, importCsv, MAX_IMPORT_BYTES, type CsvKind } from './csv';
 
 export function Alert({ children }: { children: ReactNode }) {
   return <div className="alert error" role="alert">{children}</div>;
@@ -18,12 +19,13 @@ export function dateTime(value: string) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ru-RU');
 }
 
-export function JsonEditor({ title, description, initialValue, onSubmit, submitLabel = 'Отправить на сервер' }: {
+export function JsonEditor({ title, description, initialValue, onSubmit, csvKind, submitLabel = 'Отправить на сервер' }: {
   title: string;
   description: string;
   initialValue: unknown;
   onSubmit: (value: unknown) => Promise<void>;
   submitLabel?: string;
+  csvKind?: CsvKind;
 }) {
   const [text, setText] = useState(() => JSON.stringify(initialValue, null, 2));
   const [busy, setBusy] = useState(false);
@@ -50,13 +52,24 @@ export function JsonEditor({ title, description, initialValue, onSubmit, submitL
   return <section className="card">
     <h2>{title}</h2><p className="muted">{description}</p>
     <form onSubmit={submit}>
-      <label className="file-input">Загрузить файл JSON
-        <input type="file" accept=".json,application/json" disabled={busy} onChange={async event => {
-          const file = event.target.files?.[0];
+      {csvKind && <details className="csv-format"><summary>Поддерживаемый формат CSV</summary>
+        <p className="hint">UTF-8, разделитель — запятая, кавычки — двойные; заголовок и порядок колонок строго как ниже. До 5 МБ и 10 000 записей. Значения не обрезаются. CSV преобразуется в JSON для просмотра перед отправкой.</p>
+        <code>{csvHeaders[csvKind].join(',')}</code>
+        <p className="hint">{csvKind === 'catalog' ? 'Один SKU на запись. veterinaryRequired: только true/false. Штрихкоды имеют формат EXACT; для GS1 используйте JSON.' : 'Одна запись на код. Реквизиты поставки одинаковы во всех записях. Строки объединяются только при точном совпадении всех полей от sku до groupBarcode; quantity не суммируется, raw и дубликаты сохраняются.'}</p>
+      </details>}
+      <label className="file-input">Загрузить файл {csvKind ? 'JSON или CSV' : 'JSON'}
+        <input type="file" accept={csvKind ? '.json,.csv,application/json,text/csv' : '.json,application/json'} disabled={busy} onChange={async event => {
+          const element = event.currentTarget;
+          const file = element.files?.[0];
           if (!file) return;
-          setError(''); setSuccess(false);
-          try { setText(await file.text()); } catch { setError('Не удалось прочитать файл.'); }
-          event.target.value = '';
+          setError(''); setSuccess(false); setBusy(true);
+          try {
+            if (file.size > MAX_IMPORT_BYTES) throw new Error('Файл превышает лимит 5 МБ.');
+            const source = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (csvKind && file.name.toLowerCase().endsWith('.csv')) setText(JSON.stringify(importCsv(source, csvKind), null, 2));
+            else setText(source);
+          } catch (error) { setError(errorText(error)); }
+          finally { element.value = ''; setBusy(false); }
         }} />
       </label>
       <label>Данные запроса · можно редактировать вручную
@@ -69,4 +82,10 @@ export function JsonEditor({ title, description, initialValue, onSubmit, submitL
       <button className="primary" disabled={busy}>{busy ? 'Отправка…' : submitLabel}</button>
     </form>
   </section>;
+}
+
+export function Pagination({ page, total, pageSize = 50, onChange }: { page: number; total: number; pageSize?: number; onChange: (page: number) => void }) {
+  const pages = Math.ceil(total / pageSize);
+  if (pages <= 1) return null;
+  return <div className="pagination"><span>Всего {total} · Страница {page + 1} из {pages}</span><button disabled={page === 0} onClick={() => onChange(page - 1)}>← Назад</button><button disabled={page + 1 >= pages} onClick={() => onChange(page + 1)}>Далее →</button></div>;
 }

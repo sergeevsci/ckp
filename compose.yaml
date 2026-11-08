@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ckp
+      POSTGRES_USER: ckp
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ckp-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ckp -d ckp"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ckp
+      DATABASE_USER: ckp
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      CKP_ADMIN_USER: ${CKP_ADMIN_USER:-admin}
+      CKP_ADMIN_PASSWORD: ${CKP_ADMIN_PASSWORD:?Set CKP_ADMIN_PASSWORD in .env}
+      CKP_ORGANIZATION_NAME: ${CKP_ORGANIZATION_NAME:-Учебный производитель}
+      CKP_ALLOWED_ORIGINS: http://localhost:8081,http://127.0.0.1:8081,http://localhost:8080
+      CKP_CHZ_MODE: MOCK
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      - backend
+volumes:
+  ckp-postgres:

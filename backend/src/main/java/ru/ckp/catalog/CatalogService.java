@@ -19,8 +19,8 @@ public class CatalogService {
     public record ProductInput(@NotBlank @Size(max=80) String sku, @NotBlank @Size(max=200) String name,
                                @NotBlank @Size(max=32) String gtin, @NotBlank @Size(max=20) String unit,
                                @NotBlank @Size(max=40) String productGroup, boolean veterinaryRequired,
-                               @NotNull @Size(max=50) List<@Valid BarcodeInput> barcodes) {}
-    public record CatalogInput(@NotEmpty @Size(max=500) List<@Valid ProductInput> products) {}
+                               @NotNull @Size(max=50) List<@NotNull @Valid BarcodeInput> barcodes) {}
+    public record CatalogInput(@NotEmpty @Size(max=500) List<@NotNull @Valid ProductInput> products) {}
     public record ProductView(UUID id, String sku, String name, String gtin, String unit, String productGroup,
                               boolean veterinaryRequired, List<BarcodeInput> barcodes) {}
     private final ProductRepository products;

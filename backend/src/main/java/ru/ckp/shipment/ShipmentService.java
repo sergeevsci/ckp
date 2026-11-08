@@ -22,9 +22,9 @@ public class ShipmentService {
                             LocalDate productionDate, LocalDate expiryDate,
                             @NotNull @DecimalMin("0.001") @Digits(integer=9,fraction=3) BigDecimal quantity,
                             @NotBlank @Size(max=20) String unit, @Size(max=128) String unitBarcode,
-                            @Size(max=128) String groupBarcode, @NotNull @Size(max=10000) List<@Valid CodeInput> codes) {}
+                            @Size(max=128) String groupBarcode, @NotNull @Size(max=10000) List<@NotNull @Valid CodeInput> codes) {}
     public record ShipmentInput(@NotBlank @Size(max=100) String reference, @NotBlank @Size(max=200) String manufacturer,
-                                @NotNull LocalDate plannedShipDate, @NotEmpty @Size(max=500) List<@Valid LineInput> lines) {}
+                                @NotNull LocalDate plannedShipDate, @NotEmpty @Size(max=500) List<@NotNull @Valid LineInput> lines) {}
     public record CodeView(UUID id,String raw,String identity,String gtin) {}
     public record LineView(UUID id,String sku,String batchNumber,LocalDate productionDate,LocalDate expiryDate,
                            BigDecimal quantity,String unit,String unitBarcode,String groupBarcode,List<CodeView> codes) {}

@@ -17,6 +17,9 @@ public class VerificationEngine {
     public VerificationEngine(RuleProfiles profiles) { this.profiles=profiles; }
 
     public List<Finding> evaluate(ShipmentView shipment,List<ProductView> catalog,List<CodeEvidence> evidence,Instant now) {
+        return evaluate(null,shipment,catalog,evidence,now);
+    }
+    public List<Finding> evaluate(UUID organizationId,ShipmentView shipment,List<ProductView> catalog,List<CodeEvidence> evidence,Instant now) {
         List<Finding> results=new ArrayList<>();
         Map<String,ProductView> bySku=catalog.stream().collect(Collectors.toMap(ProductView::sku,Function.identity()));
         Map<String,List<CodeEvidence>> byCode=evidence.stream().filter(e -> e.identity()!=null).collect(Collectors.groupingBy(CodeEvidence::identity));
@@ -25,7 +28,7 @@ public class VerificationEngine {
             String object=line.id().toString();
             var product=bySku.get(line.sku());
             add(results,"CATALOG",object,product==null?"INCOMPLETE":"PASS","MANUFACTURER_IMPORT",product==null?"SKU отсутствует в эталонном справочнике":"Товар найден в справочнике",now);
-            var profile=product==null?null:profiles.getGroups().get(product.productGroup());
+            var profile=product==null?null:profiles.forGroup(organizationId,product.productGroup());
             add(results,"PROFILE",object,profile==null?"INCOMPLETE":"PASS","LOCAL_RULE",profile==null?"Для товарной группы не настроен профиль правил":"Применён профиль "+product.productGroup(),now);
             if (product!=null) {
                 add(results,"GTIN_CHECK_DIGIT",object,Gs1.validGtin(product.gtin())?"PASS":"HOLD","LOCAL_RULE","Контрольная цифра GTIN справочника",now);
@@ -56,11 +59,11 @@ public class VerificationEngine {
                     add(results,"CHZ_STATUS",codeObject,"INCOMPLETE",e==null?"UNAVAILABLE":e.source(),e==null?"Нет однозначного ответа ЧЗ":Objects.toString(e.reason(),"Сведения ЧЗ недоступны"),now);
                     continue;
                 }
-                String chzStatus=profile==null || e.status()==null?"INCOMPLETE":profile.getAllowedStatuses().contains(e.status())?"PASS":"HOLD";
+                String chzStatus=profile==null || e.status()==null?"INCOMPLETE":profile.getAllowedStatuses().contains(e.status())?"PASS":
+                        profile.getBlockedStatuses().contains(e.status())?"HOLD":"INCOMPLETE";
                 add(results,"CHZ_STATUS",codeObject,chzStatus,e.source(),"Статус: "+Objects.toString(e.status(),"не получен")+"; сведения получены "+e.receivedAt(),now);
                 add(results,"CHZ_GTIN",codeObject,e.gtin()==null?"INCOMPLETE":parsed.gtin().equals(e.gtin())?"PASS":"HOLD",e.source(),"GTIN из ответа источника",now);
-                // This informational check is not proof that manufacturer batch attributes were registered in GIS MT.
-                add(results,"CHZ_BATCH",codeObject,e.partyNumber()==null?"NOT_APPLICABLE":line.batchNumber().equals(e.partyNumber())?"PASS":"HOLD",e.source(),
+                add(results,"CHZ_BATCH",codeObject,e.partyNumber()==null?"INCOMPLETE":line.batchNumber().equals(e.partyNumber())?"PASS":"HOLD",e.source(),
                         e.partyNumber()==null?"Источник не предоставил номер партии; внешняя сверка партии не выполнена":"Номер партии сопоставлен с ответом источника",now);
             }
         }

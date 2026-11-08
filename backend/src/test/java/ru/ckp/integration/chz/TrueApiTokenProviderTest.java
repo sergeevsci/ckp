@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -155,6 +156,54 @@ class TrueApiTokenProviderTest {
             assertFalse(failure.denied());
             assertFalse(failure.getMessage().contains("secret-details"));
         }
+    }
+
+    @Test
+    void expiresOnlyTheAffectedTenantTokenWithThirtySecondSafetyMargin() {
+        AccessContext other = new AccessContext(UUID.randomUUID(), tenant.inn());
+        when(resolver.resolve(other.organizationId())).thenReturn(Optional.of(new TenantCredentials(other.inn(), "other-key")));
+        Instant start = Instant.parse("2030-01-01T00:00:00Z");
+        Clock clock = mock(Clock.class);
+        when(clock.instant()).thenReturn(start);
+        AtomicInteger issued = new AtomicInteger();
+        server.handler = request -> {
+            if (request.path().endsWith("auth/key")) {
+                return new LocalTrueApiServer.Reply(200, "{\"uuid\":\"challenge-id\",\"data\":\"challenge\"}");
+            }
+            int sequence = issued.incrementAndGet();
+            Instant expiry = start.plusSeconds(sequence == 1 ? 60 : 3600);
+            return new LocalTrueApiServer.Reply(200, "{\"uuidToken\":\"token-" + sequence
+                    + "\",\"expireDate\":\"" + expiry + "\"}");
+        };
+        ChzProperties properties = new ChzProperties(ChzProperties.Mode.LIVE, server.baseUrl(),
+                Duration.ofSeconds(1), Duration.ofSeconds(2), 0);
+        TrueApiTokenProvider provider = new TrueApiTokenProvider(new TrueApiTransport(properties, true),
+                mapper, resolver, signer, clock);
+        assertEquals("token-1", provider.token(tenant));
+        assertEquals("token-2", provider.token(other));
+        when(clock.instant()).thenReturn(start.plusSeconds(29));
+        assertEquals("token-1", provider.token(tenant));
+        when(clock.instant()).thenReturn(start.plusSeconds(30));
+        assertEquals("token-2", provider.token(other));
+        assertEquals("token-3", provider.token(tenant));
+        assertEquals(3, issued.get());
+        assertEquals(6, server.requests.size());
+    }
+
+    @Test
+    void rejectsOversizedAuthenticationResponseWithoutExposingBody() {
+        server.handler = request -> new LocalTrueApiServer.Reply(200,
+                "{\"uuid\":\"challenge-id\",\"data\":\"secret-challenge-" + "x".repeat(256) + "\"}",
+                Map.of("Transfer-Encoding", "chunked"));
+        ChzProperties properties = new ChzProperties(ChzProperties.Mode.LIVE, server.baseUrl(),
+                Duration.ofSeconds(1), Duration.ofSeconds(2), 2);
+        TrueApiTokenProvider provider = new TrueApiTokenProvider(new TrueApiTransport(properties, true, 128),
+                mapper, resolver, signer);
+        ChzAuthenticationException failure = assertThrows(ChzAuthenticationException.class, () -> provider.token(tenant));
+        assertEquals("CHZ_AUTH_UNAVAILABLE", failure.getMessage());
+        assertFalse(failure.denied());
+        assertEquals(1, server.requests.size());
+        verifyNoInteractions(signer);
     }
 
     @Test

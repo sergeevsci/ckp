@@ -5,20 +5,35 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Flow;
 
 /** Internal transport: fixed server endpoint, no redirects, bounded retries and per-request timeout. */
 final class TrueApiTransport {
+    static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
     private final URI baseUrl;
     private final HttpClient client;
     private final Duration requestTimeout;
     private final int maxRetries;
+    private final int maxResponseBytes;
 
     TrueApiTransport(ChzProperties properties, boolean allowLoopbackHttpForTests) {
+        this(properties, allowLoopbackHttpForTests, MAX_RESPONSE_BYTES);
+    }
+
+    /** Package-private override permits small boundary tests without large response fixtures. */
+    TrueApiTransport(ChzProperties properties, boolean allowLoopbackHttpForTests, int maxResponseBytes) {
+        if (maxResponseBytes <= 0 || maxResponseBytes > MAX_RESPONSE_BYTES) {
+            throw new IllegalArgumentException("CHZ response limit must be between 1 and 8 MiB");
+        }
         this.baseUrl = validateBase(properties.baseUrl(), allowLoopbackHttpForTests);
         this.requestTimeout = properties.requestTimeout();
         this.maxRetries = properties.maxRetries();
+        this.maxResponseBytes = maxResponseBytes;
         this.client = HttpClient.newBuilder().connectTimeout(properties.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NEVER).build();
     }
@@ -44,12 +59,75 @@ final class TrueApiTransport {
         }
         HttpRequest request = builder.build();
         for (int attempt = 0; ; attempt++) {
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = client.send(request,
+                    responseInfo -> new BoundedBodySubscriber(maxResponseBytes));
             int status = response.statusCode();
             if (attempt >= maxRetries || !(status == 429 || status >= 500 && status <= 599)) {
                 return response;
             }
             Thread.sleep(retryDelay(response, attempt));
+        }
+    }
+
+    /** Counts actual received bytes, including chunked bodies, before forwarding them for decoding. */
+    static final class BoundedBodySubscriber implements HttpResponse.BodySubscriber<String> {
+        private final HttpResponse.BodySubscriber<String> delegate =
+                HttpResponse.BodySubscribers.ofString(StandardCharsets.UTF_8);
+        private final int limit;
+        private int received;
+        private Flow.Subscription subscription;
+        private boolean terminated;
+
+        BoundedBodySubscriber(int limit) {
+            this.limit = limit;
+        }
+
+        @Override
+        public CompletionStage<String> getBody() {
+            return delegate.getBody();
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+            if (this.subscription != null) {
+                subscription.cancel();
+                return;
+            }
+            this.subscription = subscription;
+            delegate.onSubscribe(subscription);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> buffers) {
+            if (terminated) {
+                return;
+            }
+            for (ByteBuffer buffer : buffers) {
+                if (buffer.remaining() > limit - received) {
+                    terminated = true;
+                    subscription.cancel();
+                    delegate.onError(new IOException("CHZ_RESPONSE_TOO_LARGE"));
+                    return;
+                }
+                received += buffer.remaining();
+            }
+            delegate.onNext(buffers);
+        }
+
+        @Override
+        public void onError(Throwable throwable) {
+            if (!terminated) {
+                terminated = true;
+                delegate.onError(throwable);
+            }
+        }
+
+        @Override
+        public void onComplete() {
+            if (!terminated) {
+                terminated = true;
+                delegate.onComplete();
+            }
         }
     }
 

@@ -32,7 +32,8 @@ final class LocalTrueApiServer implements AutoCloseable {
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
                 reply.headers().forEach((name, value) -> exchange.getResponseHeaders().set(name, value));
                 byte[] bytes = reply.body().getBytes(StandardCharsets.UTF_8);
-                exchange.sendResponseHeaders(reply.status(), bytes.length);
+                boolean chunked = "chunked".equalsIgnoreCase(reply.headers().get("Transfer-Encoding"));
+                exchange.sendResponseHeaders(reply.status(), chunked ? 0 : bytes.length);
                 exchange.getResponseBody().write(bytes);
             }
         });

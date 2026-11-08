@@ -51,11 +51,15 @@ export interface Verification {
   shipmentId: string;
   mode: string;
   status: string;
-  realReadiness: string;
+  realReadiness: 'PASS' | 'HOLD' | 'INCOMPLETE';
   executionState: string;
   ruleVersion: string;
   checkedAt: string;
   limitations: string[];
+  snapshot?: {
+    physicalSamples?: ScanSession[];
+    aggregation?: unknown;
+  };
   results: {
     ruleId: string;
     objectId: string;
@@ -84,6 +88,8 @@ export interface ScanSession {
   id: string;
   shipmentId: string;
   status: string;
+  digitalStatus: string;
+  scope: 'SAMPLE_ONLY';
   events?: ScanEvent[];
 }
 
