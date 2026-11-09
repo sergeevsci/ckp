@@ -1,6 +1,6 @@
 # Предметная модель
 
-Дата: 08.11.2026. Реализованная схема описана миграциями `backend/src/main/resources/db/migration/V1__core.sql`, `V2__physical_and_veterinary.sql`, `V3__aggregation.sql`. Будущие сущности выделены отдельно.
+Реализованная схема описана миграциями `backend/src/main/resources/db/migration/V1__core.sql`, `V2__physical_and_veterinary.sql`, `V3__aggregation.sql`, `V4__upd.sql`. Будущие сущности выделены отдельно.
 
 ## Общие инварианты
 
@@ -34,6 +34,7 @@
 | VeterinaryDocumentLine | `veterinary_document_lines` | Документ, SKU/партия, количество/единица, даты; несколько строк у одного ВСД |
 | PackageUnit | `package_units` | Организация, поставка, заявленный код агрегата, KITU/KIGU, источник/время |
 | PackageContent | `package_contents` | Упаковка, порядок, вид CODE/PACKAGE, исходное значение ссылки |
+| UpdDocument | `upd_documents` | Организация, поставка (0..1 документ), автор, источник/формат, неизменяемый JSON реквизитов и групп маркировки; исходные байты XML и SHA-256 для XML-импорта |
 
 Основные связи: `Organization 1:N User/Product/Shipment`; `Product 1:N ProductBarcode`; `Shipment 1:N ShipmentItem/VerificationRun/ScanSession/PackageUnit/VeterinaryDocument`; `ShipmentItem N:1 ProductionBatch`; `ShipmentItem 1:N MarkingCode`; `VerificationRun 1:N VerificationResult`; `ScanSession 1:N ScanEvent`; `VeterinaryDocument 1:N VeterinaryDocumentLine`. Товар позиции сопоставляется по tenant+SKU; неизвестный SKU допускается для отчёта `INCOMPLETE`, поэтому жёсткого product FK здесь нет.
 
@@ -45,7 +46,7 @@
 
 | Сущность | Целевая структура | Приоритет |
 | --- | --- | --- |
-| ShipmentDocument | Организация, поставка, тип (включая УПД), номер/дату, версию, хеш содержимого, ссылку на ограниченное хранилище, состояние разбора | P2 |
+| ShipmentDocument | Обобщённое версионированное хранилище документов и исправлений; текущий UpdDocument поддерживает только один неизменяемый УПД на поставку | P2 |
 | IntegrationConnection | Организация, провайдер, режим, разрешённый контур, ссылки на секреты, внешнюю организацию/площадку, состояние доступа | Перед реальными интеграциями |
 
 `PackageContent` сохраняет заявленные ссылки, включая ошибочные/неизвестные, чтобы движок мог показать проблему. Локальные правила обнаруживают циклы (итеративный обход), повторы, пустые упаковки и коды вне поставки. Лимиты: 1000 упаковок и 10000 вложений. Наличие упаковки в UI не подтверждает агрегацию в ЧЗ.

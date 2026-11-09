@@ -60,6 +60,7 @@ export interface Verification {
     shipment?: Shipment;
     physicalSamples?: ScanSession[];
     aggregation?: unknown;
+    updDocuments?: UpdDocument[];
   };
   results: {
     ruleId: string;
@@ -108,4 +109,25 @@ export interface VeterinaryDocument {
   senderSite: string;
   recipientSite: string;
   status: string;
+}
+
+export interface UpdDocument {
+  id: string;
+  source: 'MANUFACTURER_IMPORT';
+  format: 'CKP_JSON' | 'FNS_5_03';
+  receivedAt: string;
+  sha256: string | null;
+  document: {
+    number: string;
+    date: string;
+    lines: {
+      number: string;
+      sku: string | null;
+      gtin: string | null;
+      quantity: number | null;
+      unit: string | null;
+      groups: { transportPackage: string | null; batchNumber: string | null; quantityOnly: boolean;
+        identifiers: { kind: 'CODE' | 'PACKAGE'; raw: string }[] }[];
+    }[];
+  };
 }

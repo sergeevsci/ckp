@@ -4,12 +4,13 @@ import { Alert, Badge, JsonEditor, Loading } from './components';
 import { Reports } from './Reports';
 import { Scanner } from './Scanner';
 import { Aggregation } from './Aggregation';
+import { Upd } from './Upd';
 import type { Shipment, VeterinaryDocument } from './types';
 
 export function ShipmentDetail({ api, shipmentId, onBack }: { api: Api; shipmentId: string; onBack: () => void }) {
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'data' | 'checks' | 'hid' | 'vsd'>('data');
+  const [tab, setTab] = useState<'data' | 'checks' | 'hid' | 'vsd' | 'upd'>('data');
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     let active = true; setError('');
@@ -22,7 +23,7 @@ export function ShipmentDetail({ api, shipmentId, onBack }: { api: Api; shipment
     {error && <Alert>{error}<button className="quiet" onClick={() => setRefresh(value => value + 1)}>Повторить</button></Alert>}
     {!shipment ? !error && <Loading /> : <>
       <div className="page-heading"><div><p className="eyebrow">КАРТОЧКА ПОСТАВКИ</p><h1>{shipment.reference}</h1><p className="muted">{shipment.manufacturer} · Отгрузка {shipment.plannedShipDate}</p></div><Badge>{shipment.lines.length} товарных строк</Badge></div>
-      <nav className="tabs" aria-label="Разделы поставки">{([['data', 'Данные поставки'], ['checks', 'Проверки и отчёты'], ['hid', 'HID-сканирование'], ['vsd', 'Ветеринарные документы']] as const).map(([value, label]) => <button key={value} className={tab === value ? 'active' : ''} onClick={() => setTab(value)}>{label}</button>)}</nav>
+      <nav className="tabs" aria-label="Разделы поставки">{([['data', 'Данные поставки'], ['upd', 'УПД'], ['checks', 'Проверки и отчёты'], ['hid', 'HID-сканирование'], ['vsd', 'Ветеринарные документы']] as const).map(([value, label]) => <button key={value} className={tab === value ? 'active' : ''} onClick={() => setTab(value)}>{label}</button>)}</nav>
       <div hidden={tab !== 'data'}><section className="card"><h2>Состав поставки</h2><p className="muted">Исходные данные и коды, принятые сервером.</p>
         {!shipment.lines.length && <div className="empty">В поставке нет строк.</div>}
         {shipment.lines.map((line, index) => <article className="shipment-line" key={line.id}>
@@ -34,6 +35,7 @@ export function ShipmentDetail({ api, shipmentId, onBack }: { api: Api; shipment
       {tab === 'checks' && <Reports api={api} shipmentId={shipmentId} />}
       <div hidden={tab !== 'hid'}><Scanner api={api} shipment={shipment} visible={tab === 'hid'} /></div>
       {tab === 'vsd' && <Veterinary api={api} shipment={shipment} />}
+      {tab === 'upd' && <Upd api={api} shipment={shipment} />}
     </>}
   </>;
 }

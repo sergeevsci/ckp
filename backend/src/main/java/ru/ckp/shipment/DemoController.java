@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import ru.ckp.catalog.CatalogService;
 import ru.ckp.documents.VeterinaryService;
+import ru.ckp.documents.UpdService;
 import ru.ckp.aggregation.AggregationService;
 import ru.ckp.identity.TenantPrincipal;
 import ru.ckp.integration.chz.ChzGateway;
@@ -19,7 +20,8 @@ public class DemoController {
     private final ChzGateway chz;
     private final VeterinaryService veterinary;
     private final AggregationService aggregation;
-    public DemoController(CatalogService catalog,ShipmentService shipments,ChzGateway chz,VeterinaryService veterinary,AggregationService aggregation) { this.catalog=catalog; this.shipments=shipments; this.chz=chz; this.veterinary=veterinary; this.aggregation=aggregation; }
+    private final UpdService upd;
+    public DemoController(CatalogService catalog,ShipmentService shipments,ChzGateway chz,VeterinaryService veterinary,AggregationService aggregation,UpdService upd) { this.catalog=catalog; this.shipments=shipments; this.chz=chz; this.veterinary=veterinary; this.aggregation=aggregation; this.upd=upd; }
     @PostMapping("/{scenario}") @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @Transactional public ShipmentService.ShipmentView create(@AuthenticationPrincipal TenantPrincipal user,@PathVariable String scenario) {
         if (!"MOCK".equals(chz.mode())) throw ApiException.invalid("Учебные сценарии доступны только в MOCK");
@@ -48,6 +50,12 @@ public class DemoController {
                     "DEMO-VSD-OTHER-BATCH","OTHER-BATCH",line.sku(),line.quantity(),line.unit(),line.productionDate(),line.expiryDate(),
                     "Синтетический отправитель","Синтетический получатель","DEMO-SITE-A","DEMO-SITE-B","CONFIRMED"))));
         }
+        entityManager.flush();
+        var updLines=new java.util.ArrayList<UpdService.Line>();
+        for (var line:shipment.lines()) updLines.add(new UpdService.Line(String.valueOf(updLines.size()+1),line.sku(),null,
+                line.quantity(),line.unit(),List.of(new UpdService.Group(null,line.batchNumber(),false,
+                line.codes().stream().map(c -> new UpdService.Identifier("CODE",c.raw())).toList()))));
+        upd.create(user,shipment.id(),new UpdService.Input("DEMO-UPD",shipment.plannedShipDate(),updLines));
         return shipment;
     }
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;

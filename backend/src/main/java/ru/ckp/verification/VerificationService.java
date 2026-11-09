@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import ru.ckp.catalog.CatalogService;
 import ru.ckp.documents.VeterinaryService;
+import ru.ckp.documents.UpdService;
+import ru.ckp.documents.UpdRules;
 import ru.ckp.identity.TenantPrincipal;
 import ru.ckp.integration.chz.*;
 import ru.ckp.shared.ApiException;
@@ -16,6 +18,7 @@ import ru.ckp.shipment.ShipmentService;
 import ru.ckp.scanning.ScanService;
 import ru.ckp.aggregation.AggregationService;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -37,14 +40,15 @@ public class VerificationService {
     private final Audit audit;
     private final ScanService scanning;
     private final AggregationService aggregation;
+    private final UpdService upd;
     public VerificationService(ShipmentService shipments,CatalogService catalog,VerificationEngine engine,RuleProfiles profiles,
                                ChzGateway chz,VeterinaryService veterinary,VerificationRepository runs,ObjectMapper mapper,
-                               TransactionTemplate transactions,Audit audit,ScanService scanning,AggregationService aggregation) {
+                                TransactionTemplate transactions,Audit audit,ScanService scanning,AggregationService aggregation,UpdService upd) {
         this.shipments=shipments; this.catalog=catalog; this.engine=engine; this.profiles=profiles;
         this.chz=chz; this.veterinary=veterinary; this.runs=runs; this.mapper=mapper;
         this.transactions=new TransactionTemplate(Objects.requireNonNull(transactions.getTransactionManager()));
         this.transactions.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ);
-        this.audit=audit; this.scanning=scanning; this.aggregation=aggregation;
+        this.audit=audit; this.scanning=scanning; this.aggregation=aggregation; this.upd=upd;
     }
 
     // No database transaction spans the remote call. Shipment/catalog are create-only snapshots in MVP.
@@ -60,12 +64,16 @@ public class VerificationService {
             evidence=queries.values().stream().map(c -> new CodeEvidence(c.identity(),"UNAVAILABLE","UNAVAILABLE",null,null,null,
                     Instant.now(),"Ошибка интеграции: сведения не получены")).toList();
         }
-        Instant now=Instant.now();
+        // PostgreSQL timestamptz stores microseconds; first response must equal the persisted report.
+        Instant now=Instant.now().truncatedTo(ChronoUnit.MICROS);
         var findings=new ArrayList<>(engine.evaluate(actor.organizationId(),shipment,products,evidence,now));
         var evidenceSnapshot=List.copyOf(evidence);
         return transactions.execute(tx -> {
             findings.addAll(veterinary.evaluate(actor.organizationId(),shipment,products,now));
             findings.addAll(aggregation.evaluate(actor.organizationId(),shipment,now));
+            var aggregationSnapshot=aggregation.get(actor.organizationId(),shipmentId);
+            var updSnapshot=upd.list(actor.organizationId(),shipmentId);
+            findings.addAll(UpdRules.evaluate(shipment,products,updSnapshot,aggregationSnapshot,now));
             var samples=scanning.list(actor.organizationId(),shipmentId);
             if (samples.isEmpty()) findings.add(Finding.of("PHYSICAL_SAMPLE",shipmentId.toString(),"NOT_APPLICABLE","SCANNER",
                     "Необязательная физическая выборка не выполнялась",now));
@@ -73,17 +81,18 @@ public class VerificationService {
                     "Результат только данной выборки; событий: "+sample.events().size()+". Не доказательство качества всей партии или оценки печати ISO/IEC 15415",now));
             VerificationRun run=new VerificationRun(); run.id=UUID.randomUUID(); run.organizationId=actor.organizationId();
             run.shipmentId=shipmentId; run.mode=chz.mode(); run.status=VerificationEngine.overall(findings);
-            // This version does not certify crypto tails, UPD, ownership or all shipment requirements.
+            // Local UPD consistency is not signature, authority, ownership or full shipment readiness validation.
             run.realReadiness="HOLD".equals(run.status)?"HOLD":"INCOMPLETE";
             run.executionState="COMPLETED"; run.ruleVersion=profiles.getVersion(); run.checkedAt=now;
             List<String> limitations=new ArrayList<>(List.of("Область отчёта: локальные данные и доступные сведения ЧЗ; не разрешение на отгрузку",
-                    "Криптохвост, полномочия на отгрузку и УПД не проверены", "Агрегация проверяется только локально; состав ГИС МТ не запрашивался", "Физическая выборка не доказывает качество всей партии"));
+                    "Криптохвост и полномочия на отгрузку не проверены", "УПД: только локальная поэкземплярная сверка; подпись, полный XSD, бухгалтерские реквизиты и статус ЭДО не проверены",
+                    "Агрегация проверяется только локально; состав ГИС МТ не запрашивался", "Физическая выборка не доказывает качество всей партии"));
             if ("MOCK".equals(run.mode)) limitations.add("ЧЗ: синтетические ответы MOCK, государственная проверка не выполнялась");
             run.limitations=json(limitations);
             run.snapshot=json(Map.of("shipment",shipment,"catalog",products,"chzEvidence",evidenceSnapshot,
                     "ruleProfiles",profiles.snapshotFor(actor.organizationId(),products.stream().map(CatalogService.ProductView::productGroup).toList()),
                     "veterinaryDocuments",veterinary.list(actor.organizationId(),shipmentId),"physicalSamples",samples,
-                    "aggregation",aggregation.get(actor.organizationId(),shipmentId)));
+                    "aggregation",aggregationSnapshot,"updDocuments",updSnapshot));
             for (Finding f:findings) {
                 VerificationRun.Result r=new VerificationRun.Result(); r.id=UUID.randomUUID(); r.organizationId=run.organizationId;
                 r.ordinal=run.results.size()+1; r.ruleId=f.ruleId(); r.objectId=f.objectId(); r.status=f.status(); r.severity=f.severity();

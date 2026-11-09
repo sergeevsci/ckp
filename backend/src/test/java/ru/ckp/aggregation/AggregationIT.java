@@ -67,7 +67,8 @@ class AggregationIT {
                 .andExpect(jsonPath("$.packages[0].source").value("MANUFACTURER_IMPORT"));
         assertThat(aggregation.get(actor.organizationId(),shipment.id()).packages()).hasSize(1);
         assertThat(aggregation.evaluate(actor.organizationId(),shipment,Instant.now())).allSatisfy(f -> assertThat(f.status()).isEqualTo("PASS"));
-        assertThat(shipments.get(actor.organizationId(),shipment.id())).isEqualTo(shipment);
+        assertThat(shipments.get(actor.organizationId(),shipment.id())).usingRecursiveComparison()
+                .withComparatorForType(java.math.BigDecimal::compareTo,java.math.BigDecimal.class).isEqualTo(shipment);
         mvc.perform(post(url).with(user(actor)).header("X-CKP-Request","true").contentType("application/json").content(json.writeValueAsBytes(input())))
                 .andExpect(status().isConflict());
     }

@@ -1,0 +1,14 @@
+{
+  "number": "УПД-учебный-001", "date": "2026-11-08",
+  "lines": [{
+    "number": "1", "sku": "DEMO-MILK", "gtin": "04601234567893",
+    "quantity": 2, "unit": "PCS",
+    "groups": [{
+      "transportPackage": null, "batchNumber": "B-12", "quantityOnly": false,
+      "identifiers": [
+        {"kind": "CODE", "raw": "010460123456789321DEMO0001"},
+        {"kind": "CODE", "raw": "010460123456789321DEMO0002"}
+      ]
+    }]
+  }]
+}

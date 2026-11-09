@@ -54,6 +54,10 @@ export function Reports({ api, shipmentId }: { api: Api; shipmentId: string }) {
     line.codes.forEach((code, index) => objectLabels.set(code.id, `${label} · КИ: ${code.identity || `нераспознанный код №${index + 1}`}`));
   }
   const incomplete = state === 'UNCONFIRMED';
+  for (const document of selected?.snapshot?.updDocuments ?? []) {
+    for (const line of document.document.lines) objectLabels.set(`upd:${document.id}:line:${line.number}`,
+      `УПД ${document.document.number} · строка ${line.number} · ${line.sku || line.gtin || 'товар не сопоставлен'}`);
+  }
   return <div className="stack">
     <section className="card"><div className="section-heading"><div><h2>Проверка поставки</h2><p className="muted">Правила и внешние источники определяет backend.</p></div><div className="actions"><button disabled={busy || exporting || !reports} onClick={() => setRefresh(value => value + 1)}>Обновить историю</button><button className="primary" disabled={busy || !reports} onClick={verify}>{busy ? 'Проверяем…' : 'Запустить проверку'}</button></div></div>
       {busy && <Loading>Сервер выполняет проверку. Ожидаем фактический результат…</Loading>}
@@ -73,6 +77,7 @@ export function Reports({ api, shipmentId }: { api: Api; shipmentId: string }) {
       {exporting && <Loading>Скачиваем отчёт с сервера…</Loading>}
       {selected.limitations.length > 0 && <div className="alert warning"><strong>Ограничения проверки</strong><ul>{selected.limitations.map((limitation, index) => <li key={index}>{limitation}</li>)}</ul></div>}
       <PhysicalSamples key={selected.id} samples={selected.snapshot?.physicalSamples} />
+      {selected.snapshot?.updDocuments && <details><summary>УПД в снимке отчёта · локальные данные ({selected.snapshot.updDocuments.length})</summary><pre className="json-view">{JSON.stringify(selected.snapshot.updDocuments, null, 2)}</pre></details>}
       {selected.snapshot?.aggregation != null && <details><summary>Агрегация в снимке отчёта · локальные данные</summary><pre className="json-view">{JSON.stringify(selected.snapshot.aggregation, null, 2)}</pre><p className="hint">Этот снимок не подтверждает регистрацию агрегации в Честном знаке.</p></details>}
       <h3>Результаты правил <Badge>{selected.results.length}</Badge></h3>
       {!selected.results.length ? <p className="muted">Сервер не вернул результатов правил.</p> : <div className="rule-list">{selected.results.slice(page * 50, (page + 1) * 50).map((result, index) => <article className="rule" key={`${result.ruleId}-${result.objectId}-${index}`}>

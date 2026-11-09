@@ -9,7 +9,7 @@ import java.util.Set;
 @Component
 @ConfigurationProperties(prefix="ckp.rules")
 public class RuleProfiles {
-    private String version="mvp-1.0-milk-v1";
+    private String version="mvp-1.1-upd-v1";
     private Map<String,Profile> groups=new LinkedHashMap<>(Map.of("milk",new Profile()));
     private Map<String,Map<String,Profile>> organizations=new LinkedHashMap<>();
     public static class Profile {

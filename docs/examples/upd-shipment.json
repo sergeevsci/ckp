@@ -1,0 +1,12 @@
+{
+  "reference": "УПД-учебная-поставка",
+  "manufacturer": "Синтетический производитель",
+  "plannedShipDate": "2026-11-10",
+  "lines": [{
+    "sku": "DEMO-MILK", "batchNumber": "B-12",
+    "productionDate": "2026-10-12", "expiryDate": "2026-12-01",
+    "quantity": 2, "unit": "PCS",
+    "unitBarcode": "4601234567893", "groupBarcode": "DEMO-BOX-MILK",
+    "codes": [{"raw": "010460123456789321DEMO0001"}, {"raw": "010460123456789321DEMO0002"}]
+  }]
+}
