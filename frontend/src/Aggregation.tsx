@@ -3,7 +3,7 @@ import { Api, errorText, segment } from './api';
 import { Alert, JsonEditor, Loading } from './components';
 import type { Shipment } from './types';
 
-export function Aggregation({ api, shipment }: { api: Api; shipment: Shipment }) {
+export function Aggregation({ api, shipment, canWrite }: { api: Api; shipment: Shipment; canWrite: boolean }) {
   const [view, setView] = useState<unknown>(undefined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -29,12 +29,12 @@ export function Aggregation({ api, shipment }: { api: Api; shipment: Shipment })
     {loading && <Loading />}
     {error && <Alert>{error} Модуль агрегации необязателен; данные поставки и другие вкладки доступны.</Alert>}
     {view !== undefined && <details open><summary>Данные сервера: источник, время получения и упаковки</summary><pre className="json-view">{JSON.stringify(view, null, 2)}</pre></details>}
-    <details><summary>Импортировать структуру JSON</summary>
+    {canWrite && <details><summary>Импортировать структуру JSON</summary>
       <p className="hint">Формат: packages → code, type (KITU или KIGU), children → kind (CODE или PACKAGE), value. Для CODE используйте нормализованный CIS (identity из строки поставки), для PACKAGE — код вложенной упаковки. Шаблон содержит до первых 25 кодов поставки; проверьте и отредактируйте его перед отправкой. Правила проверяет сервер.</p>
       <JsonEditor title="Структура агрегации" description="Импорт только JSON. Синтетический код DEMO-KITU-25 — пример локальной упаковки, не зарегистрированный реальный КИТУ." initialValue={initialValue} submitLabel="Сохранить агрегацию" onSubmit={async value => {
         setView(await api.post<unknown>(path, value)); setError('');
       }} />
-    </details>
+    </details>}
     <p className="hint">После изменения структуры запустите новую проверку: уже созданные отчёты неизменяемы.</p>
   </section>;
 }

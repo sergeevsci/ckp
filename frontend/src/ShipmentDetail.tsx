@@ -5,9 +5,11 @@ import { Reports } from './Reports';
 import { Scanner } from './Scanner';
 import { Aggregation } from './Aggregation';
 import { Upd } from './Upd';
-import type { Shipment, VeterinaryDocument } from './types';
+import type { Role, Shipment, VeterinaryDocument } from './types';
+import { can } from './access';
 
-export function ShipmentDetail({ api, shipmentId, onBack }: { api: Api; shipmentId: string; onBack: () => void }) {
+export function ShipmentDetail({ api, role, shipmentId, onBack }: { api: Api; role: Role; shipmentId: string; onBack: () => void }) {
+  const canWrite = can(role, 'shipment');
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'data' | 'checks' | 'hid' | 'vsd' | 'upd'>('data');
@@ -31,16 +33,16 @@ export function ShipmentDetail({ api, shipmentId, onBack }: { api: Api; shipment
           <dl className="detail-grid"><div><dt>Партия</dt><dd>{line.batchNumber}</dd></div><div><dt>Произведено</dt><dd>{line.productionDate}</dd></div><div><dt>Годен до</dt><dd>{line.expiryDate}</dd></div><div><dt>Кодов маркировки</dt><dd>{line.codes.length}</dd></div><div><dt>ШК единицы</dt><dd className="mono">{line.unitBarcode || '—'}</dd></div><div><dt>Групповой ШК</dt><dd className="mono">{line.groupBarcode || '—'}</dd></div></dl>
           <details><summary>Коды маркировки ({line.codes.length})</summary><div className="table-scroll"><table><thead><tr><th>Исходный код (raw)</th><th>Identity</th><th>GTIN</th></tr></thead><tbody>{line.codes.map(code => <tr key={code.id}><td><code className="raw-code">{code.raw}</code></td><td className="mono break">{code.identity}</td><td className="mono">{code.gtin}</td></tr>)}</tbody></table></div></details>
         </article>)}
-      </section><Aggregation api={api} shipment={shipment} /></div>
-      {tab === 'checks' && <Reports api={api} shipmentId={shipmentId} />}
-      <div hidden={tab !== 'hid'}><Scanner api={api} shipment={shipment} visible={tab === 'hid'} /></div>
-      {tab === 'vsd' && <Veterinary api={api} shipment={shipment} />}
-      {tab === 'upd' && <Upd api={api} shipment={shipment} />}
+      </section><Aggregation api={api} shipment={shipment} canWrite={canWrite} /></div>
+      {tab === 'checks' && <Reports api={api} shipmentId={shipmentId} canWrite={canWrite} />}
+      <div hidden={tab !== 'hid'}><Scanner api={api} shipment={shipment} visible={tab === 'hid'} canWrite={canWrite} /></div>
+      {tab === 'vsd' && <Veterinary api={api} shipment={shipment} canWrite={canWrite} />}
+      {tab === 'upd' && <Upd api={api} shipment={shipment} canWrite={canWrite} />}
     </>}
   </>;
 }
 
-function Veterinary({ api, shipment }: { api: Api; shipment: Shipment }) {
+function Veterinary({ api, shipment, canWrite }: { api: Api; shipment: Shipment; canWrite: boolean }) {
   const [documents, setDocuments] = useState<VeterinaryDocument[] | null>(null);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
@@ -55,5 +57,5 @@ function Veterinary({ api, shipment }: { api: Api; shipment: Shipment }) {
   return <div className="stack"><section className="card"><div className="section-heading"><h2>Ветеринарные документы</h2><button onClick={() => setRefresh(value => value + 1)}>Обновить</button></div>
     <p className="muted">Добавление реквизитов ВСД само по себе не подтверждает подлинность документа. Доступность внешней проверки отражается в отчёте.</p>
     {error ? <Alert>{error}</Alert> : !documents ? <Loading /> : !documents.length ? <div className="empty">Документы ещё не добавлены.</div> : <div className="table-scroll"><table><thead><tr><th>Номер / статус</th><th>SKU / партия</th><th>Количество</th><th>Даты</th><th>Отправитель → получатель</th></tr></thead><tbody>{documents.map((document, index) => <tr key={document.id || index}><td>{document.number}<small>{document.status}</small></td><td>{document.sku}<small>{document.batchNumber}</small></td><td>{document.quantity} {document.unit}</td><td>{document.productionDate}<small>до {document.expiryDate}</small></td><td>{document.sender} → {document.recipient}<small>{document.senderSite} → {document.recipientSite}</small></td></tr>)}</tbody></table></div>}
-  </section><JsonEditor title="Добавить ВСД" description="Заполните реквизиты, отправителя, получателя и площадки. SKU и партия должны соответствовать строке поставки. Значения и допустимый статус проверяет сервер." initialValue={initialValue} submitLabel="Сохранить документы" onSubmit={async value => { setDocuments(await api.post<VeterinaryDocument[]>(path, value)); setError(''); }} /></div>;
+  </section>{canWrite && <JsonEditor title="Добавить ВСД" description="Заполните реквизиты, отправителя, получателя и площадки. SKU и партия должны соответствовать строке поставки. Значения и допустимый статус проверяет сервер." initialValue={initialValue} submitLabel="Сохранить документы" onSubmit={async value => { setDocuments(await api.post<VeterinaryDocument[]>(path, value)); setError(''); }} />}</div>;
 }

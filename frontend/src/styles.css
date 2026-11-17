@@ -160,8 +160,8 @@ details summary { cursor: pointer; font-size: 12px; color: var(--teal); padding:
   .sidebar { position: static; width: 100%; padding: 16px 18px; }
   .sidebar .brand { font-size: 20px; }
   .sidebar .brand small, .sidebar-label, .sidebar-bottom { display: none; }
-  .sidebar nav { display: flex; margin-top: 16px; gap: 4px; }
-  .sidebar nav button { padding: 10px; flex: 1; font-size: 11px; text-align: center; }
+  .sidebar nav { display: flex; flex-wrap: wrap; margin-top: 16px; gap: 4px; }
+  .sidebar nav button { padding: 10px; flex: 1 1 120px; font-size: 11px; text-align: center; }
   .sidebar nav button span { display: none; }
   .main-shell { margin: 0; width: 100%; }
   .topbar { padding: 12px 18px; font-size: 11px; gap: 12px; min-height: 60px; }

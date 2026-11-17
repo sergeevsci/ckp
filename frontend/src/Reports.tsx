@@ -4,7 +4,7 @@ import { Alert, Badge, dateTime, Loading, Pagination } from './components';
 import type { ScanSession, Verification } from './types';
 import { reportState } from './reportState';
 
-export function Reports({ api, shipmentId }: { api: Api; shipmentId: string }) {
+export function Reports({ api, shipmentId, canWrite }: { api: Api; shipmentId: string; canWrite: boolean }) {
   const [reports, setReports] = useState<Verification[] | null>(null);
   const [selected, setSelected] = useState<Verification | null>(null);
   const [error, setError] = useState('');
@@ -25,6 +25,7 @@ export function Reports({ api, shipmentId }: { api: Api; shipmentId: string }) {
   }, [api, shipmentId, refresh]);
 
   async function verify() {
+    if (!canWrite) return;
     setBusy(true); setError('');
     try {
       const result = await api.post<Verification>(`/shipments/${segment(shipmentId)}/verifications`);
@@ -59,7 +60,7 @@ export function Reports({ api, shipmentId }: { api: Api; shipmentId: string }) {
       `УПД ${document.document.number} · строка ${line.number} · ${line.sku || line.gtin || 'товар не сопоставлен'}`);
   }
   return <div className="stack">
-    <section className="card"><div className="section-heading"><div><h2>Проверка поставки</h2><p className="muted">Правила и внешние источники определяет backend.</p></div><div className="actions"><button disabled={busy || exporting || !reports} onClick={() => setRefresh(value => value + 1)}>Обновить историю</button><button className="primary" disabled={busy || !reports} onClick={verify}>{busy ? 'Проверяем…' : 'Запустить проверку'}</button></div></div>
+    <section className="card"><div className="section-heading"><div><h2>Проверка поставки</h2><p className="muted">Правила и внешние источники определяет backend.</p></div><div className="actions"><button disabled={busy || exporting || !reports} onClick={() => setRefresh(value => value + 1)}>Обновить историю</button>{canWrite && <button className="primary" disabled={busy || !reports} onClick={verify}>{busy ? 'Проверяем…' : 'Запустить проверку'}</button>}</div></div>
       {busy && <Loading>Сервер выполняет проверку. Ожидаем фактический результат…</Loading>}
       {error && <Alert>{error}<button className="quiet" disabled={busy} onClick={() => setRefresh(value => value + 1)}>Повторить загрузку истории</button></Alert>}
       {!reports && !error && <Loading />}

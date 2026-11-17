@@ -7,7 +7,7 @@ const stepLabels: Record<ScanStep, string> = { GROUP: 'Групповой штр
 const accepted = (status: string) => status === 'PASS';
 const nextStep: Record<ScanStep, ScanStep> = { GROUP: 'UNIT', UNIT: 'MARKING', MARKING: 'GROUP' };
 
-export function Scanner({ api, shipment, visible }: { api: Api; shipment: Shipment; visible: boolean }) {
+export function Scanner({ api, shipment, visible, canWrite }: { api: Api; shipment: Shipment; visible: boolean; canWrite: boolean }) {
   const [session, setSession] = useState<ScanSession | null>(null);
   const [resumeId, setResumeId] = useState('');
   const [lineId, setLineId] = useState(shipment.lines[0]?.id || '');
@@ -48,7 +48,7 @@ export function Scanner({ api, shipment, visible }: { api: Api; shipment: Shipme
   }
 
   async function start(create: boolean) {
-    if (pending.current) return;
+    if (pending.current || (create && !canWrite)) return;
     pending.current = true; setBusy(true); setError('');
     try {
       if (create) {
@@ -62,7 +62,7 @@ export function Scanner({ api, shipment, visible }: { api: Api; shipment: Shipme
 
   async function scan(event: FormEvent) {
     event.preventDefault();
-    if (!session || !lineId || !raw.length || pending.current) return;
+    if (!canWrite || !session || !lineId || !raw.length || pending.current) return;
     pending.current = true; setBusy(true); setError('');
     try {
       const previous = new Set((session.events || []).map(event => event.id));
@@ -81,7 +81,7 @@ export function Scanner({ api, shipment, visible }: { api: Api; shipment: Shipme
   const events = session?.events || [];
   const specimens = new Set(events.filter(event => event.step === 'MARKING' && accepted(event.status)).map(event => event.identity || event.raw)).size;
   return <div className="stack"><section className="card">
-    <div className="section-heading"><div><h2>Проверка физического образца</h2><p className="muted">HID-сканер работает как клавиатура. Завершайте сканирование клавишей Enter.</p></div><button className="primary" disabled={busy || !shipment.lines.length} onClick={() => start(true)}>{session ? 'Новая сессия' : 'Начать сессию'}</button></div>
+    <div className="section-heading"><div><h2>Проверка физического образца</h2><p className="muted">HID-сканер работает как клавиатура. Завершайте сканирование клавишей Enter.</p></div>{canWrite && <button className="primary" disabled={busy || !shipment.lines.length} onClick={() => start(true)}>{session ? 'Новая сессия' : 'Начать сессию'}</button>}</div>
     <div className="alert warning">Сначала выполните цифровую проверку во вкладке «Проверки и отчёты». Сканы подтверждают только проверенные экземпляры. PASS сессии не означает готовность всей партии или поставки.</div>
     <div className="section-heading"><h3>Сохранённые сессии поставки</h3><button disabled={listLoading || busy} onClick={() => setListRevision(value => value + 1)}>Обновить список сессий</button></div>
     {listLoading && <Loading>Загружаем сохранённые сессии…</Loading>}
@@ -94,7 +94,7 @@ export function Scanner({ api, shipment, visible }: { api: Api; shipment: Shipme
     {session && <>
       <div className="session-heading"><span className="mono break">Сессия {session.id}</span><Badge>{session.status}</Badge></div>
       <p className="hint">Область: <strong>{session.scope}</strong> — только образцы. Статус цифровой проверки: <strong>{session.digitalStatus}</strong>; её режим и ограничения смотрите в отчёте.</p>
-      <div className="scan-steps">{(['GROUP', 'UNIT', 'MARKING'] as const).map((value, index) => <div className={step === value ? 'current' : ''} key={value}><span>{index + 1}</span>{stepLabels[value]}</div>)}</div>
+      {canWrite && <><div className="scan-steps">{(['GROUP', 'UNIT', 'MARKING'] as const).map((value, index) => <div className={step === value ? 'current' : ''} key={value}><span>{index + 1}</span>{stepLabels[value]}</div>)}</div>
       <form onSubmit={scan}>
         <div className="form-grid"><label>Строка / партия<select value={lineId} disabled={busy || events.filter(event => accepted(event.status)).length % 3 !== 0} onChange={event => { setLineId(event.target.value); setStep('GROUP'); setRaw(''); }}>{shipment.lines.map(line => <option key={line.id} value={line.id}>{line.sku} · {line.batchNumber}</option>)}</select></label>
           <label>Шаг сканирования<select value={step} disabled={busy} onChange={event => setStep(event.target.value as ScanStep)}>{Object.entries(stepLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>
@@ -105,7 +105,7 @@ export function Scanner({ api, shipment, visible }: { api: Api; shipment: Shipme
         }} /></label>
         <p className="hint">Пробелы и разделители в raw передаются без обрезки. После принятого кода маркировки цикл начинается с группового ШК; можно проверить следующий экземпляр.</p>
         <button className="primary" disabled={busy || !lineId || !raw.length}>Отправить скан · Enter</button>
-      </form>
+      </form></>}
     </>}
   </section>
   {session && <section className="card"><div className="section-heading"><h2>Журнал сканирования</h2><Badge>{specimens} уникальных принятых кодов маркировки</Badge></div><p className="hint">Показатель рассчитан по событиям текущей сессии и не является долей проверки поставки.</p>

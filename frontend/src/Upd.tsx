@@ -4,7 +4,7 @@ import { Alert, Badge, dateTime, JsonEditor, Loading } from './components';
 import { MAX_UPD_XML_BYTES, xmlEnvelope } from './updImport';
 import type { Shipment, UpdDocument } from './types';
 
-export function Upd({ api, shipment }: { api: Api; shipment: Shipment }) {
+export function Upd({ api, shipment, canWrite }: { api: Api; shipment: Shipment; canWrite: boolean }) {
   const [documents, setDocuments] = useState<UpdDocument[] | null>(null);
   const [error, setError] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -18,7 +18,7 @@ export function Upd({ api, shipment }: { api: Api; shipment: Shipment }) {
   }, [api, path, refresh]);
 
   async function upload() {
-    if (!file) return;
+    if (!canWrite || !file) return;
     setBusy(true); setError('');
     try {
       if (file.size > MAX_UPD_XML_BYTES) throw new Error('XML превышает лимит 3 MiB.');
@@ -51,7 +51,7 @@ export function Upd({ api, shipment }: { api: Api; shipment: Shipment }) {
         <details><summary>Сохранённые данные УПД и исходные идентификаторы</summary><pre className="json-view">{JSON.stringify(document.document, null, 2)}</pre></details>
       </article>)}
     </section>
-    {documents?.length === 0 && <>
+    {canWrite && documents?.length === 0 && <>
       <section className="card"><h2>Загрузить XML УПД 5.03</h2>
         <p className="muted">Титул продавца, функция СЧФДОП или ДОП. UTF-8 / Windows-1251, до 3 MiB. Исходные байты сохраняются. КИЗ — экземпляры; НомУпак и ИдентТрансУпак раскрываются по локальной агрегации.</p>
         <p className="hint">КодТов сопоставляется со SKU каталога; ГТИН — с товаром. Если сопоставление отсутствует, результат будет INCOMPLETE. КолВедМарк не заменяет список экземпляров. Полная проверка по XSD не выполняется.</p>

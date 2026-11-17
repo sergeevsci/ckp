@@ -50,8 +50,8 @@ class AggregationIT {
     @BeforeEach void setup() {
         UUID org=UUID.randomUUID(),id=UUID.randomUUID();
         jdbc.sql("insert into organizations(id,name,inn) values (?,'Aggregation test','')").param(org).update();
-        jdbc.sql("insert into app_users(id,organization_id,username,password_hash,role,enabled) values (?,?,?,'unused','ADMIN',true)")
-                .params(id,org,"aggregation-"+id).update();
+        jdbc.sql("insert into app_users(id,organization_id,username,display_name,password_hash,role,enabled) values (?,?,?,?,'unused','ADMIN',true)")
+                .params(id,org,"aggregation-"+id,"Aggregation Test Admin").update();
         actor=new TenantPrincipal(id,org,"Aggregation test","","aggregation-"+id,"unused","ADMIN");
         shipment=shipments.create(actor,DemoFixtures.shipment("MULTI_BATCH"));
     }

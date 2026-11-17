@@ -23,14 +23,14 @@ final class RequestGuard extends OncePerRequestFilter {
         boolean write = !Set.of("GET", "HEAD", "OPTIONS").contains(request.getMethod());
         String origin = request.getHeader("Origin");
         if (write && (!"true".equals(request.getHeader("X-CKP-Request")) || (origin != null && !origins.contains(origin)))) {
-            response.sendError(403); return;
+            reject(response, 403, "FORBIDDEN", "Запрос отклонён"); return;
         }
         if (!write) { chain.doFilter(request,response); return; }
-        if (request.getContentLengthLong() > MAX_BYTES) { response.sendError(413); return; }
+        if (request.getContentLengthLong() > MAX_BYTES) { reject(response, 413, "PAYLOAD_TOO_LARGE", "Слишком большой запрос"); return; }
         byte[] body = request.getInputStream().readNBytes(MAX_BYTES + 1);
-        if (body.length > MAX_BYTES) { response.sendError(413); return; }
+        if (body.length > MAX_BYTES) { reject(response, 413, "PAYLOAD_TOO_LARGE", "Слишком большой запрос"); return; }
         if (body.length > 0 && (request.getContentType() == null || !request.getContentType().toLowerCase(java.util.Locale.ROOT).startsWith("application/json"))) {
-            response.sendError(415); return;
+            reject(response, 415, "UNSUPPORTED_MEDIA_TYPE", "Требуется application/json"); return;
         }
         chain.doFilter(new HttpServletRequestWrapper(request) {
             @Override public ServletInputStream getInputStream() {
@@ -44,5 +44,12 @@ final class RequestGuard extends OncePerRequestFilter {
                 };
             }
         },response);
+    }
+
+    private static void reject(HttpServletResponse response, int status, String code, String message) throws IOException {
+        // sendError triggers a container ERROR dispatch, whose authentication could replace this status.
+        response.setStatus(status);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":\"" + code + "\",\"message\":\"" + message + "\"}");
     }
 }

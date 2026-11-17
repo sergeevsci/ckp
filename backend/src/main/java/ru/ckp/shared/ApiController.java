@@ -23,9 +23,6 @@ public class ApiController {
         this.catalog=catalog; this.shipments=shipments; this.verification=verification;
     }
     @GetMapping("/api/health") public Map<String,String> health() { return Map.of("status","UP"); }
-    @GetMapping("/api/v1/me") public Map<String,Object> me(@AuthenticationPrincipal TenantPrincipal user) {
-        return Map.of("username",user.username(),"organizationId",user.organizationId(),"organizationName",user.organizationName(),"role",user.role());
-    }
     @GetMapping("/api/v1/products") public List<CatalogService.ProductView> products(@AuthenticationPrincipal TenantPrincipal user) { return catalog.list(user.organizationId()); }
     @PostMapping("/api/v1/catalog/import") @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     public List<CatalogService.ProductView> catalog(@AuthenticationPrincipal TenantPrincipal user,@Valid @RequestBody CatalogService.CatalogInput input) { return catalog.create(user,input); }

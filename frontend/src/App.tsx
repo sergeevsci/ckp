@@ -4,29 +4,37 @@ import { Alert, Badge, JsonEditor, Loading } from './components';
 import { ShipmentDetail } from './ShipmentDetail';
 import { catalogTemplate, demoScenarios, shipmentTemplate } from './templates';
 import type { Product, Shipment, ShipmentSummary, User } from './types';
+import { can } from './access';
+import { PasswordSetupForm, Profile } from './Account';
+import { Employees } from './Employees';
 
 export function App() {
   const [session, setSession] = useState<{ api: Api; user: User } | null>(null);
+  const [notice, setNotice] = useState('');
+  function logout(message = '') { session?.api.clear(); setSession(null); setNotice(message); }
   return session
-    ? <Workspace api={session.api} user={session.user} onLogout={() => setSession(null)} />
-    : <Login onLogin={(api, user) => setSession({ api, user })} />;
+    ? <Workspace api={session.api} user={session.user} onLogout={logout} />
+    : <Login notice={notice} onLogin={(api, user) => { setNotice(''); setSession({ api, user }); }} />;
 }
 
-function Login({ onLogin }: { onLogin: (api: Api, user: User) => void }) {
+function Login({ onLogin, notice }: { onLogin: (api: Api, user: User) => void; notice: string }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [setup, setSetup] = useState(false);
+  const [message, setMessage] = useState(notice);
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError('');
+    let api: Api | undefined;
     try {
       if (username.includes(':')) throw new Error('Логин HTTP Basic не может содержать двоеточие.');
-      const api = new Api(username, password);
+      api = new Api(username, password);
       const user = await api.get<User>('/me');
       setPassword('');
       onLogin(api, user);
-    } catch (error) { setError(errorText(error)); }
+    } catch (error) { api?.clear(); setPassword(''); setError(errorText(error)); }
     finally { setBusy(false); }
   }
 
@@ -39,27 +47,31 @@ function Login({ onLogin }: { onLogin: (api: Api, user: User) => void }) {
       </div>
       <div className="story-footer"><span>01 / Данные</span><span>02 / Проверка</span><span>03 / Решение</span></div>
     </section>
-    <section className="login-form-wrap"><form className="login-form" onSubmit={submit}>
+    <section className="login-form-wrap">{setup
+      ? <PasswordSetupForm onCancel={() => setSetup(false)} onDone={() => { setSetup(false); setMessage('Пароль установлен. Войдите с вашим логином и новым паролем.'); }} />
+      : <form className="login-form" onSubmit={submit}>
       <p className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</p><h2>Вход в систему</h2>
+      {message && <p className="alert" role="status">{message}</p>}
       <p className="muted">Используйте учётную запись вашей организации.</p>
       <label>Логин<input autoComplete="username" required value={username} disabled={busy} onChange={event => setUsername(event.target.value)} /></label>
       <label>Пароль<input type="password" autoComplete="current-password" required value={password} disabled={busy} onChange={event => setPassword(event.target.value)} /></label>
       {error && <Alert>{error}</Alert>}
       <button className="primary wide" disabled={busy}>{busy ? 'Проверяем учётную запись…' : 'Войти в рабочее пространство →'}</button>
+      <button type="button" className="quiet" disabled={busy} onClick={() => { setPassword(''); setUsername(''); setError(''); setMessage(''); setSetup(true); }}>Установить пароль по токену</button>
       <p className="hint">Авторизация HTTP Basic. Данные входа хранятся только в памяти вкладки. После обновления страницы потребуется повторный вход.</p>
-    </form></section>
+    </form>}</section>
   </main>;
 }
 
-type Page = 'shipments' | 'catalog' | 'new-shipment' | 'import-catalog' | 'demo';
+type Page = 'shipments' | 'catalog' | 'new-shipment' | 'import-catalog' | 'demo' | 'users' | 'profile';
 
-function Workspace({ api, user, onLogout }: { api: Api; user: User; onLogout: () => void }) {
+function Workspace({ api, user, onLogout }: { api: Api; user: User; onLogout: (message?: string) => void }) {
   const [page, setPage] = useState<Page>('shipments');
   const [shipmentId, setShipmentId] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   function navigate(next: Page) { setShipmentId(null); setPage(next); }
   function openShipment(shipment: Shipment) { setShipmentId(shipment.id); setPage('shipments'); setRevision(value => value + 1); }
-  const labels: Record<Page, string> = { shipments: 'Поставки', catalog: 'Каталог товаров', 'new-shipment': 'Новая поставка', 'import-catalog': 'Импорт каталога', demo: 'Демонстрационные сценарии' };
+  const labels: Record<Page, string> = { shipments: 'Поставки', catalog: 'Каталог товаров', 'new-shipment': 'Новая поставка', 'import-catalog': 'Импорт каталога', demo: 'Демонстрационные сценарии', users: 'Сотрудники', profile: 'Профиль' };
 
   return <div className="workspace">
     <aside className="sidebar">
@@ -68,24 +80,28 @@ function Workspace({ api, user, onLogout }: { api: Api; user: User; onLogout: ()
       <nav aria-label="Главное меню">
         <button className={page === 'shipments' || page === 'new-shipment' ? 'active' : ''} onClick={() => navigate('shipments')}><span>▤</span> Поставки</button>
         <button className={page === 'catalog' || page === 'import-catalog' ? 'active' : ''} onClick={() => navigate('catalog')}><span>▦</span> Каталог товаров</button>
-        <button className={page === 'demo' ? 'active' : ''} onClick={() => navigate('demo')}><span>◇</span> Демо-сценарии</button>
+        {can(user.role, 'demo') && <button className={page === 'demo' ? 'active' : ''} onClick={() => navigate('demo')}><span>◇</span> Демо-сценарии</button>}
+        {can(user.role, 'users') && <button className={page === 'users' ? 'active' : ''} onClick={() => navigate('users')}><span>♙</span> Сотрудники</button>}
+        <button className={page === 'profile' ? 'active' : ''} onClick={() => navigate('profile')}><span>○</span> Профиль</button>
       </nav>
       <div className="sidebar-bottom"><div className="connection-dot" /> API / v1<p>Данные и результаты поступают с backend.</p></div>
     </aside>
     <div className="main-shell">
-      <header className="topbar"><span>{user.organizationName || user.organizationId}</span><div className="account"><span>{user.username}<small>{user.role}</small></span><button className="quiet" onClick={onLogout}>Выйти</button></div></header>
+      <header className="topbar"><span>{user.organizationName || user.organizationId}</span><div className="account"><span>{user.username}<small>{user.role}</small></span><button className="quiet" onClick={() => onLogout()}>Выйти</button></div></header>
       <main className="content">
         <div className="breadcrumb">Рабочее пространство <span>/</span> {labels[page]}</div>
-        {shipmentId ? <ShipmentDetail key={shipmentId} api={api} shipmentId={shipmentId} onBack={() => { setShipmentId(null); setRevision(value => value + 1); }} /> : <>
+        {shipmentId ? <ShipmentDetail key={shipmentId} api={api} role={user.role} shipmentId={shipmentId} onBack={() => { setShipmentId(null); setRevision(value => value + 1); }} /> : <>
           <div className="page-heading"><div><p className="eyebrow">КОНТРОЛЬ ПЕРЕД ОТГРУЗКОЙ</p><h1>{labels[page]}</h1></div>
-            {page === 'shipments' && <button className="primary" onClick={() => navigate('new-shipment')}>+ Создать поставку</button>}
-            {page === 'catalog' && <button className="primary" onClick={() => navigate('import-catalog')}>+ Добавить товары</button>}
+            {page === 'shipments' && can(user.role, 'shipment') && <button className="primary" onClick={() => navigate('new-shipment')}>+ Создать поставку</button>}
+            {page === 'catalog' && can(user.role, 'catalog') && <button className="primary" onClick={() => navigate('import-catalog')}>+ Добавить товары</button>}
           </div>
           {page === 'shipments' && <Shipments key={revision} api={api} onOpen={setShipmentId} />}
           {page === 'catalog' && <Catalog key={revision} api={api} />}
-          {page === 'new-shipment' && <JsonEditor csvKind="shipment" title="Данные новой поставки" description="Заполните номер, производителя и дату отгрузки. Для каждой строки укажите SKU из каталога, партию, даты, количество и полные коды маркировки. Шаблон нужно заменить вашими данными." initialValue={shipmentTemplate} submitLabel="Создать поставку" onSubmit={async value => openShipment(await api.post<Shipment>('/shipments/import', value))} />}
-          {page === 'import-catalog' && <JsonEditor csvKind="catalog" title="Добавление товаров в каталог" description="Укажите SKU, название, GTIN и штрихкоды. unit: PCS; kind: UNIT или GROUP; format: GS1 или EXACT. Файл и ручное редактирование используют один JSON-запрос." initialValue={catalogTemplate} submitLabel="Импортировать каталог" onSubmit={async value => { await api.post('/catalog/import', value); setRevision(value => value + 1); }} />}
-          {page === 'demo' && <Demo api={api} onCreated={openShipment} />}
+          {page === 'new-shipment' && can(user.role, 'shipment') && <JsonEditor csvKind="shipment" title="Данные новой поставки" description="Заполните номер, производителя и дату отгрузки. Для каждой строки укажите SKU из каталога, партию, даты, количество и полные коды маркировки. Шаблон нужно заменить вашими данными." initialValue={shipmentTemplate} submitLabel="Создать поставку" onSubmit={async value => openShipment(await api.post<Shipment>('/shipments/import', value))} />}
+          {page === 'import-catalog' && can(user.role, 'catalog') && <JsonEditor csvKind="catalog" title="Добавление товаров в каталог" description="Укажите SKU, название, GTIN и штрихкоды. unit: PCS; kind: UNIT или GROUP; format: GS1 или EXACT. Файл и ручное редактирование используют один JSON-запрос." initialValue={catalogTemplate} submitLabel="Импортировать каталог" onSubmit={async value => { await api.post('/catalog/import', value); setRevision(value => value + 1); }} />}
+          {page === 'demo' && can(user.role, 'demo') && <Demo api={api} onCreated={openShipment} />}
+          {page === 'users' && can(user.role, 'users') && <Employees api={api} currentUserId={user.id} onProfile={() => navigate('profile')} onAccessChanged={() => onLogout('Ваш доступ изменён. Сеанс завершён; при наличии доступа войдите заново.')} />}
+          {page === 'profile' && <Profile api={api} user={user} onPasswordChanged={() => onLogout('Пароль изменён. Сеанс завершён; войдите заново с новым паролем.')} />}
         </>}
         <footer className="scope-note">Контроль маркировки и согласованности данных поставки. HID-сканирование и ВСД — дополнительные проверки; выборочная проверка не подтверждает всю поставку. Режим и ограничения смотрите в отчёте.</footer>
       </main>

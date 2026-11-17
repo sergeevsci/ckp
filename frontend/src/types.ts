@@ -1,8 +1,38 @@
+export type Role = 'ADMIN' | 'OPERATOR' | 'VIEWER';
+
 export interface User {
+  id: string;
   username: string;
+  displayName: string;
   organizationId: string;
   organizationName: string;
-  role: string;
+  role: Role;
+  passwordChangedAt: string | null;
+}
+
+export interface UserView {
+  id: string;
+  username: string;
+  displayName: string;
+  role: Role;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+  passwordChangedAt: string | null;
+  passwordConfigured: boolean;
+}
+
+export interface UserPage {
+  items: UserView[];
+  page: number;
+  size: number;
+  total: number;
+}
+
+export interface PasswordSetup {
+  user: UserView;
+  setupToken: string;
+  expiresAt: string;
 }
 
 export interface Product {

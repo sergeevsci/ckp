@@ -53,8 +53,8 @@ class UpdIT {
     @BeforeEach void setup() {
         UUID org=UUID.randomUUID(),id=UUID.randomUUID();
         jdbc.sql("insert into organizations(id,name,inn) values (?,'UPD test','')").param(org).update();
-        jdbc.sql("insert into app_users(id,organization_id,username,password_hash,role,enabled) values (?,?,?,'unused','ADMIN',true)")
-                .params(id,org,"upd-"+id).update();
+        jdbc.sql("insert into app_users(id,organization_id,username,display_name,password_hash,role,enabled) values (?,?,?,?,'unused','ADMIN',true)")
+                .params(id,org,"upd-"+id,"UPD Test Admin").update();
         actor=new TenantPrincipal(id,org,"UPD test","","upd-"+id,"unused","ADMIN");
         catalog.create(actor,DemoFixtures.catalog());
         shipment=shipments.create(actor,DemoFixtures.shipment("GOOD"));

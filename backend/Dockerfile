@@ -8,7 +8,7 @@ RUN mvn -B -DskipTests package
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S ckp && adduser -S ckp -G ckp
 WORKDIR /app
-COPY --from=build /app/target/ckp-0.2.0.jar app.jar
+COPY --from=build /app/target/ckp-0.3.0.jar app.jar
 USER ckp
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

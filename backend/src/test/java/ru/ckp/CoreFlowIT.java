@@ -47,8 +47,8 @@ class CoreFlowIT {
     @BeforeEach void user() {
         org=UUID.randomUUID(); username="test-"+org;
         jdbc.sql("insert into organizations(id,name,inn) values (?,?,'')").params(org,"Test organization").update();
-        jdbc.sql("insert into app_users(id,organization_id,username,password_hash,role,enabled) values (?,?,?,?, 'ADMIN',true)")
-                .params(UUID.randomUUID(),org,username,passwords.encode(PASSWORD)).update();
+        jdbc.sql("insert into app_users(id,organization_id,username,display_name,password_hash,role,enabled) values (?,?,?,?,?, 'ADMIN',true)")
+                .params(UUID.randomUUID(),org,username,"Core Flow Admin",passwords.encode(PASSWORD)).update();
     }
     private MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder request) { return request.with(httpBasic(username,PASSWORD)).header("X-CKP-Request","true"); }
     private JsonNode call(MockHttpServletRequestBuilder request,int expected) throws Exception {

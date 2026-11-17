@@ -1,40 +1,69 @@
 export class ApiError extends Error {
-  constructor(message: string, public readonly code: string, public readonly status: number) {
+  readonly code: string;
+  readonly status: number;
+  constructor(message: string, code: string, status: number) {
     super(message);
+    this.code = code;
+    this.status = status;
   }
 }
 
+async function request(path: string, method: string, body?: unknown, authorization?: string, signal?: AbortSignal): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      headers: {
+        ...(authorization ? { Authorization: authorization } : {}),
+        'X-CKP-Request': 'true',
+        'Content-Type': 'application/json',
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      signal,
+    });
+  } catch {
+    throw new ApiError('Нет связи с сервером. Проверьте соединение и доступность backend.', 'NETWORK', 0);
+  }
+  if (!response.ok) {
+    // Credential endpoints must never render server echoes of passwords or tokens.
+    if (path === '/auth/password-setup' || path === '/me/change-password' || path.startsWith('/users')) {
+      const message = response.status === 409 ? 'Конфликт данных: проверьте уникальность логина. В организации должен остаться хотя бы один включённый администратор с установленным паролем.'
+        : response.status === 429 ? 'Слишком много попыток. Повторите позже.'
+        : path === '/auth/password-setup' ? 'Не удалось установить пароль. Проверьте пароль и токен: он мог истечь или уже быть использован.'
+        : path === '/me/change-password' ? 'Не удалось изменить пароль. Проверьте текущий пароль и требования к новому.'
+        : 'Не удалось изменить или загрузить сотрудников. Проверьте данные и права доступа.';
+      throw new ApiError(message, path === '/auth/password-setup' ? 'SETUP_REJECTED' : 'REQUEST_REJECTED', response.status);
+    }
+    const error = await response.json().catch(() => null) as { code?: string; message?: string } | null;
+    throw new ApiError(error?.message || `Сервер отклонил запрос (HTTP ${response.status}).`, error?.code || 'HTTP_ERROR', response.status);
+  }
+  return response;
+}
+
+export async function setupPassword(token: string, newPassword: string): Promise<void> {
+  await request('/auth/password-setup', 'POST', { token, newPassword });
+}
+
 export class Api {
-  private readonly authorization: string;
+  #authorization: string | null;
+  #controller = new AbortController();
 
   constructor(username: string, password: string) {
     const bytes = new TextEncoder().encode(`${username}:${password}`);
-    this.authorization = `Basic ${btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))}`;
+    this.#authorization = `Basic ${btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))}`;
   }
 
-  private async response(path: string, method = 'GET', body?: unknown): Promise<Response> {
-    let response: Response;
-    try {
-      response = await fetch(`/api/v1${path}`, {
-        method,
-        headers: {
-          Authorization: this.authorization,
-          'X-CKP-Request': 'true',
-          'Content-Type': 'application/json',
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        credentials: 'omit',
-        cache: 'no-store',
-        redirect: 'error',
-      });
-    } catch {
-      throw new ApiError('Нет связи с сервером. Проверьте соединение и доступность backend.', 'NETWORK', 0);
-    }
-    if (!response.ok) {
-      const error = await response.json().catch(() => null) as { code?: string; message?: string } | null;
-      throw new ApiError(error?.message || `Сервер отклонил запрос (HTTP ${response.status}).`, error?.code || 'HTTP_ERROR', response.status);
-    }
-    return response;
+  clear(): void {
+    this.#authorization = null;
+    this.#controller.abort();
+  }
+
+  private response(path: string, method = 'GET', body?: unknown): Promise<Response> {
+    if (!this.#authorization) return Promise.reject(new ApiError('Сеанс завершён. Войдите снова.', 'SESSION_CLOSED', 401));
+    return request(path, method, body, this.#authorization, this.#controller.signal);
   }
 
   async get<T>(path: string): Promise<T> {
@@ -44,6 +73,10 @@ export class Api {
   async post<T>(path: string, body?: unknown): Promise<T> {
     const response = await this.response(path, 'POST', body);
     return response.status === 204 ? undefined as T : response.json() as Promise<T>;
+  }
+
+  async patch<T>(path: string, body: unknown): Promise<T> {
+    return (await this.response(path, 'PATCH', body)).json() as Promise<T>;
   }
 
   async download(path: string, filename: string): Promise<void> {
@@ -66,5 +99,8 @@ export function saveJson(value: unknown, filename: string) {
 }
 
 export function errorText(error: unknown) {
+  if (error instanceof ApiError && error.code !== 'SETUP_REJECTED' && (error.status === 401 || error.status === 403)) {
+    return 'Доступ отклонён. Проверьте учётные данные; права могли измениться. Выйдите и войдите снова.';
+  }
   return error instanceof ApiError ? `${error.message} · ${error.code}` : error instanceof Error ? error.message : 'Не удалось выполнить запрос.';
 }
