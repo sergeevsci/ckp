@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Api, errorText, saveJson, segment } from './api';
 import { Alert, Badge, dateTime, Loading, Pagination } from './components';
-import type { ScanSession, Verification } from './types';
-import { reportState } from './reportState';
+import type { ScanSession, Verification, VerificationState } from './types';
+import { reportFreshness, reportState } from './reportState';
 
-export function Reports({ api, shipmentId, canWrite }: { api: Api; shipmentId: string; canWrite: boolean }) {
+export function Reports({ api, shipmentId, canWrite, shipmentRevision, refreshToken, onChanged }: { api: Api; shipmentId: string; canWrite: boolean; shipmentRevision?: number; refreshToken?: number; onChanged?: () => void }) {
   const [reports, setReports] = useState<Verification[] | null>(null);
   const [selected, setSelected] = useState<Verification | null>(null);
   const [error, setError] = useState('');
@@ -12,17 +12,23 @@ export function Reports({ api, shipmentId, canWrite }: { api: Api; shipmentId: s
   const [exporting, setExporting] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState(0);
+  const [metadata, setMetadata] = useState<VerificationState[]>([]);
+  const [metadataError, setMetadataError] = useState('');
   useEffect(() => setPage(0), [selected?.id]);
   useEffect(() => {
-    let active = true; setError(''); setReports(null);
-    api.get<Verification[]>(`/shipments/${segment(shipmentId)}/verifications`).then(value => {
+    let active = true; setError(''); setReports(null); setSelected(null); setMetadata([]); setMetadataError('');
+    Promise.all([
+      api.get<Verification[]>(`/shipments/${segment(shipmentId)}/verifications`),
+      api.get<VerificationState[]>(`/shipments/${segment(shipmentId)}/verification-state`).catch(error => { if (active) setMetadataError(errorText(error)); return [] as VerificationState[]; }),
+    ]).then(([value, versions]) => {
       if (active) {
-        const sorted = [...value].sort((a, b) => Date.parse(b.checkedAt) - Date.parse(a.checkedAt));
+        setMetadata(versions);
+        const sorted = value.filter(report => shipmentRevision === undefined || (versions.find(item => item.id === report.id)?.shipmentRevision ?? report.snapshot?.inputs?.shipmentRevision) === shipmentRevision).sort((a, b) => Date.parse(b.checkedAt) - Date.parse(a.checkedAt));
         setReports(sorted); setSelected(sorted[0] ?? null);
       }
     }).catch(error => { if (active) setError(errorText(error)); });
     return () => { active = false; };
-  }, [api, shipmentId, refresh]);
+  }, [api, shipmentId, shipmentRevision, refresh, refreshToken]);
 
   async function verify() {
     if (!canWrite) return;
@@ -31,6 +37,10 @@ export function Reports({ api, shipmentId, canWrite }: { api: Api; shipmentId: s
       const result = await api.post<Verification>(`/shipments/${segment(shipmentId)}/verifications`);
       setReports(previous => [result, ...(previous || []).filter(item => item.id !== result.id)]);
       setSelected(result);
+      onChanged?.();
+      setMetadata([]); setMetadataError('');
+      try { setMetadata(await api.get<VerificationState[]>(`/shipments/${segment(shipmentId)}/verification-state`)); }
+      catch (error) { setMetadataError(errorText(error)); }
     } catch (error) { setError(errorText(error)); }
     finally { setBusy(false); }
   }
@@ -47,6 +57,9 @@ export function Reports({ api, shipmentId, canWrite }: { api: Api; shipmentId: s
   }
 
   const state = selected ? reportState(selected) : 'UNCONFIRMED';
+  const freshness = selected ? reportFreshness(selected, metadata) : 'UNKNOWN';
+  const current = freshness === 'CURRENT';
+  const selectedRevision = metadata.find(item => item.id === selected?.id)?.shipmentRevision ?? selected?.snapshot?.inputs?.shipmentRevision;
   const mock = state === 'MOCK';
   const objectLabels = new Map<string, string>();
   for (const line of selected?.snapshot?.shipment?.lines ?? []) {
@@ -60,17 +73,20 @@ export function Reports({ api, shipmentId, canWrite }: { api: Api; shipmentId: s
       `УПД ${document.document.number} · строка ${line.number} · ${line.sku || line.gtin || 'товар не сопоставлен'}`);
   }
   return <div className="stack">
-    <section className="card"><div className="section-heading"><div><h2>Проверка поставки</h2><p className="muted">Правила и внешние источники определяет backend.</p></div><div className="actions"><button disabled={busy || exporting || !reports} onClick={() => setRefresh(value => value + 1)}>Обновить историю</button>{canWrite && <button className="primary" disabled={busy || !reports} onClick={verify}>{busy ? 'Проверяем…' : 'Запустить проверку'}</button>}</div></div>
+    <section className="card"><div className="section-heading"><div><h2>Проверка поставки</h2><p className="muted">{shipmentRevision === undefined ? 'Правила и внешние источники определяет backend.' : `Отчёты версии ${shipmentRevision}. Архивные отчёты неизменяемы.`}</p></div><div className="actions"><button disabled={busy || exporting || !reports} onClick={() => setRefresh(value => value + 1)}>Обновить историю</button>{canWrite && shipmentRevision === undefined && <button className="primary" disabled={busy || !reports} onClick={verify}>{busy ? 'Проверяем…' : 'Запустить проверку'}</button>}</div></div>
       {busy && <Loading>Сервер выполняет проверку. Ожидаем фактический результат…</Loading>}
       {error && <Alert>{error}<button className="quiet" disabled={busy} onClick={() => setRefresh(value => value + 1)}>Повторить загрузку истории</button></Alert>}
+      {metadataError && <Alert>Актуальность отчётов неизвестна: {metadataError}</Alert>}
       {!reports && !error && <Loading />}
       {reports?.length === 0 && <div className="empty">Проверок ещё нет. Готовность поставки не установлена.</div>}
       {!!reports?.length && <label>История проверок<select value={selected?.id || ''} disabled={busy || exporting} onChange={event => setSelected(reports.find(item => item.id === event.target.value) || null)}>{reports.map(report => <option key={report.id} value={report.id}>{dateTime(report.checkedAt)} · {report.mode} · {report.status} · {report.id.slice(0, 8)}</option>)}</select></label>}
     </section>
     {selected && <section className="card">
-      <div className={`report-verdict ${mock || incomplete ? 'warning' : ''}`}>
+      <div className={`report-verdict ${mock || incomplete || !current ? 'warning' : ''}`}>
+        <p>Версия поставки: {selectedRevision ?? 'не указана'} · Актуальность: <strong>{freshness}</strong></p>
+        {!current && <p><strong>{freshness === 'STALE' ? 'Устаревший отчёт: входные данные изменились.' : 'Актуальность отчёта не подтверждена.'} Этот результат не подтверждает готовность текущей поставки.</strong></p>}
         <span className="eyebrow">{mock ? 'MOCK · СИМУЛЯЦИЯ' : `${selected.mode} · РЕАЛЬНАЯ ГОТОВНОСТЬ: ${selected.realReadiness}`}</span>
-        <h2>{mock ? 'Демо-результат не подтверждает готовность' : incomplete ? 'Готовность к отгрузке не подтверждена' : 'Проверка завершена — изучите результат сервера'}</h2>
+        <h2>{mock ? 'Демо-результат не подтверждает готовность' : incomplete || !current ? 'Готовность к отгрузке не подтверждена' : 'Проверка завершена — изучите результат сервера'}</h2>
         <p>Результат правил: <strong>{selected.status}</strong> · Выполнение: <strong>{selected.executionState}</strong></p>
         <p>Реальная готовность: <strong>{selected.realReadiness}</strong></p>
       </div>

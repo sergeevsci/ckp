@@ -1,6 +1,6 @@
 # Безопасность MVP
 
-Обновлено: 17.11.2026. Identity реализован в 0.3.0. Security review backend/frontend: APPROVED, critical/high/medium не выявлены; остаточный LOW описан ниже. Независимый code review одобрен. Исправление HTTP-ответов RequestGuard отдельно одобрено security review. Итоговые backend/frontend-тесты, production-сборка и Compose HTTP smoke прошли. Основание: [security baseline](../security/security-baseline.md) и [классификация данных](../security/data-classification.md). Фактические проверки и review фиксируются в [verification.md](../verification.md).
+Обновлено: 23.11.2026. Baseline identity 0.3.0 сохранён; фактические проверки кандидата 0.4.0 фиксируются в [verification.md](../verification.md). Основание: [security baseline](../security/security-baseline.md) и [классификация данных](../security/data-classification.md).
 
 ## Локальная аутентификация
 
@@ -32,6 +32,16 @@ Backend security review не выявил critical/high/medium; принят о�
 Для методов изменения состояния требуются `X-CKP-Request: true` и отклонение чужого `Origin`; CORS не открыт. Правила RequestGuard сохранены: он проверяет в том числе анонимный `POST /api/v1/auth/password-setup`. Заголовок не является секретом и не заменяет аутентификацию/проверку tenant. Он препятствует простой cross-site отправке браузером при отсутствии разрешающего CORS. GET/HEAD не должны менять данные.
 
 RequestGuard пишет JSON с HTTP-статусом напрямую: 403/413/415, без `sendError` и последующего ERROR-dispatch на защищённый `/error`. Это устраняет подмену исходного 403 ответом 401; список разрешённых маршрутов не расширялся. Повторный HTTP smoke подтвердил без маркера 403, с чужим Origin 403 и с разрешёнными заголовками/неверным setup-токеном 400 напрямую к backend и через nginx.
+
+## Версии, конкуренция и replay (0.4.0)
+
+- Tenant всегда берётся из `TenantPrincipal`; `organizationId` из бизнес-JSON не используется. Все revision/document/event lookup tenant-scoped, чужие UUID возвращают 404.
+- Роли проверяются backend allowlist: VIEWER не пишет; OPERATOR исправляет поставки/УПД и запускает проверки, но не каталог/сотрудников; ADMIN управляет каталогом. Скрытие кнопок — только UX.
+- Единый порядок блокировок organization → shipment → scan-session предотвращает взаимные блокировки между каталогом, ревизиями, зависимостями и проверкой. `expectedRevision` и сравнение manifest дают 409 при гонке без частичной записи.
+- История shipment/product/UPD защищена append-only моделью; миграции добавляют триггеры запрета UPDATE/DELETE для snapshot-таблиц УПД/ревизий. Старый XML выдаётся как `application/octet-stream`, attachment, `no-store`, `nosniff`.
+- Idempotency scope включает tenant, actor, операцию, объект и ключ. Хранится хеш запроса, а не отдельная копия raw XML/КМ. Аутентификация и авторизация выполняются до replay. Коллизия payload отклоняется 409.
+- XML-защита, лимиты файла/элементов/глубины, запрет DTD/entities/XInclude и сохранение исходных байтов не ослаблены. React не использует небезопасные HTML sinks; CSV export сохраняет защиту от formula injection.
+- Старый PASS не показывается актуальным после любого изменения входа. MOCK и импортированный ВСД не становятся государственным подтверждением; `realReadiness` остаётся HOLD/INCOMPLETE.
 
 Origin сравнивается как точная схема/хост/порт, без wildcard. CLI без Origin допускается с credentials и обязательным заголовком; буквальный `Origin: null` отклоняется. Dev proxy сохраняет согласованный Origin; разрешение не выводится из `Forwarded`/`X-Forwarded-*`. `CoreFlowIT` проверяет отсутствие credentials/заголовка, чужой Origin и роль VIEWER.
 

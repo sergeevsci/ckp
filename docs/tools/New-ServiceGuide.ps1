@@ -1,6 +1,7 @@
 param(
     [string]$Source = (Join-Path $PSScriptRoot '..\ЦКП_Описание_сервиса_доступы_и_настройки.md'),
-    [string]$Output = (Join-Path $PSScriptRoot '..\ЦКП_Описание_сервиса_доступы_и_настройки.docx')
+    [string]$Output = (Join-Path $PSScriptRoot '..\ЦКП_Описание_сервиса_доступы_и_настройки.docx'),
+    [switch]$Brief
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
@@ -30,20 +31,24 @@ function Page-Break { return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' }
 
 [void]$body.Append((Paragraph 'ЦКП' 'CoverTitle'))
 [void]$body.Append((Paragraph 'Цифровой Контроль Партии' 'CoverSubtitle'))
-[void]$body.Append((Paragraph 'Подробное описание сервиса' 'CoverSubtitle'))
-[void]$body.Append((Paragraph 'Как работает • Доступы • Настройки • Интеграции' 'Lead'))
-[void]$body.Append((Paragraph 'Руководство для владельца продукта, пользователей и технического администратора' 'Normal'))
-[void]$body.Append((Paragraph 'Редакция от 17 ноября 2026 года' 'Meta'))
-[void]$body.Append((Paragraph 'Локальный MVP • Техническая версия приложения 0.3.0 • Реестровая версия продукта PV3189' 'Meta'))
+$title = if ($Brief) { 'Что мы уже можем • 0.4.0' } else { 'Подробное описание сервиса' }
+[void]$body.Append((Paragraph $title 'CoverSubtitle'))
+[void]$body.Append((Paragraph 'Проверка • Исправление • Новая версия • История' 'Lead'))
+[void]$body.Append((Paragraph $(if ($Brief) { 'Короткая памятка владельцу продукта' } else { 'Руководство для владельца продукта, пользователей и технического администратора' }) 'Normal'))
+[void]$body.Append((Paragraph 'Редакция от 23 ноября 2026 года' 'Meta'))
+[void]$body.Append((Paragraph 'Кандидат 0.4.0 • DRAFT • Browser E2E и итоговый Compose smoke ожидаются' 'Meta'))
+[void]$body.Append((Paragraph 'Backend: 262 теста PASS. Frontend: 27 тестов и production build PASS. Готовность релиза будет подтверждена только после оставшихся проверок.' 'Callout'))
 [void]$body.Append((Paragraph 'MOCK обозначает имитацию. Успешный учебный сценарий не подтверждает реальную готовность к отгрузке.' 'Callout'))
 [void]$body.Append((Page-Break))
+if (-not $Brief) {
 [void]$body.Append((Paragraph 'Содержание' 'TOCTitle'))
 $sections = @($lines | Where-Object { $_ -match '^# ' } | ForEach-Object { $_.Substring(2) })
 for ($i=0; $i -lt $sections.Count; $i++) {
     [void]$body.Append('<w:p><w:pPr><w:pStyle w:val="TOCEntry"/></w:pPr><w:hyperlink w:anchor="section' + ($i+1) + '">' + (Text-Run $sections[$i] '<w:color w:val="155E75"/>') + '</w:hyperlink></w:p>')
 }
-[void]$body.Append((Paragraph 'Пользователю: разделы 1–8, 11, 15–16. Техническому администратору: разделы 8–14. Руководителю: разделы 1–5 и 17.' 'Callout'))
+[void]$body.Append((Paragraph 'Пользователю: разделы 4–8, 15–22. Администратору: разделы 8–14, 18, 22–23. Руководителю: разделы 1–5, 17–23.' 'Callout'))
 [void]$body.Append((Page-Break))
+}
 
 $section = 0
 $inCode = $false
@@ -115,13 +120,13 @@ $styles = @'
 </w:styles>
 '@
 $document = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="' + $ns + '" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' + $body.ToString() + '<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>'
-$header = '<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="' + $ns + '"><w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="4" w:color="D6DFE7"/></w:pBdr></w:pPr>' + (Text-Run 'ЦКП • Описание сервиса, доступы и настройки' '<w:color w:val="64748B"/><w:sz w:val="18"/>') + '</w:p></w:hdr>'
-$footer = '<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="' + $ns + '"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>' + (Text-Run 'ЦКП | 17.11.2026 | Страница ' '<w:color w:val="64748B"/><w:sz w:val="18"/>') + '<w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>'
+$header = '<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="' + $ns + '"><w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="4" w:color="D6DFE7"/></w:pBdr></w:pPr>' + (Text-Run ('ЦКП • ' + $title + ' • DRAFT') '<w:color w:val="64748B"/><w:sz w:val="18"/>') + '</w:p></w:hdr>'
+$footer = '<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="' + $ns + '"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>' + (Text-Run 'ЦКП | 23.11.2026 | Кандидат 0.4.0 | Страница ' '<w:color w:val="64748B"/><w:sz w:val="18"/>') + '<w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>'
 $types = '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>'
 $rootRels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdDocument" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rIdCore" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'
 $docRels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'
 $settings = '<?xml version="1.0" encoding="UTF-8"?><w:settings xmlns:w="' + $ns + '"><w:defaultTabStop w:val="720"/><w:updateFields w:val="true"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>'
-$core = '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>ЦКП — описание сервиса, доступы и настройки</dc:title><dc:subject>Руководство по текущему локальному MVP</dc:subject><dc:creator>Проект ЦКП</dc:creator><dc:language>ru-RU</dc:language><cp:revision>1</cp:revision><dcterms:created xsi:type="dcterms:W3CDTF">2026-11-08T00:00:00Z</dcterms:created></cp:coreProperties>'
+$core = '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + (Escape-Xml ('ЦКП — ' + $title)) + '</dc:title><dc:subject>Кандидат 0.4.0 — DRAFT; итоговая проверка не завершена</dc:subject><dc:creator>Проект ЦКП</dc:creator><dc:language>ru-RU</dc:language><cp:revision>3</cp:revision><dcterms:created xsi:type="dcterms:W3CDTF">2026-11-23T00:00:00Z</dcterms:created></cp:coreProperties>'
 $parts = [ordered]@{
     '[Content_Types].xml'=$types; '_rels/.rels'=$rootRels; 'docProps/core.xml'=$core;
     'word/document.xml'=$document; 'word/styles.xml'=$styles; 'word/settings.xml'=$settings;

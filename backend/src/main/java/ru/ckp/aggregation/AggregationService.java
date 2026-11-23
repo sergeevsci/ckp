@@ -9,10 +9,12 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.ckp.identity.TenantPrincipal;
 import ru.ckp.shared.ApiException;
 import ru.ckp.shared.Audit;
+import ru.ckp.shared.RevisionService;
 import ru.ckp.shipment.ShipmentService.ShipmentView;
 import ru.ckp.verification.Finding;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @Service
@@ -28,28 +30,32 @@ public class AggregationService {
     public record View(UUID shipmentId,List<PackageView> packages) {}
     private final JdbcClient jdbc;
     private final Audit audit;
-    public AggregationService(JdbcClient jdbc,Audit audit) { this.jdbc=jdbc; this.audit=audit; }
+    private final RevisionService revisions;
+    public AggregationService(JdbcClient jdbc,Audit audit,RevisionService revisions) {
+        this.jdbc=jdbc; this.audit=audit; this.revisions=revisions;
+    }
 
     @Transactional public View create(TenantPrincipal actor,UUID shipmentId,ImportInput input) {
         UUID org=actor.organizationId();
-        jdbc.sql("select id from shipments where id=? and organization_id=? for update").params(shipmentId,org)
-                .query(UUID.class).optional().orElseThrow(ApiException::notFound);
+        var head=revisions.lock(org,shipmentId);
+        revisions.assertEditable(head);
         validateImport(input);
-        if (jdbc.sql("select count(*) from package_units where organization_id=? and shipment_id=?")
-                .params(org,shipmentId).query(Integer.class).single()>0)
+        if (jdbc.sql("select count(*) from package_units where organization_id=? and shipment_id=? and shipment_revision=?")
+                .params(org,shipmentId,head.revision()).query(Integer.class).single()>0)
             throw new ApiException(HttpStatus.CONFLICT,"AGGREGATION_EXISTS","Агрегация поставки уже импортирована");
-        Instant now=Instant.now();
+        Instant now=Instant.now().truncatedTo(ChronoUnit.MICROS);
         for (var unit : input.packages()) {
             UUID id=UUID.randomUUID();
-            jdbc.sql("insert into package_units(id,organization_id,shipment_id,code,type,source,received_at) values (?,?,?,?,?,?,?)")
-                    .params(id,org,shipmentId,unit.code(),unit.type(),SOURCE,Timestamp.from(now)).update();
+            jdbc.sql("insert into package_units(id,organization_id,shipment_id,shipment_revision,code,type,source,received_at) values (?,?,?,?,?,?,?,?)")
+                    .params(id,org,shipmentId,head.revision(),unit.code(),unit.type(),SOURCE,Timestamp.from(now)).update();
             int ordinal=0;
             for (var child : unit.children())
                 jdbc.sql("insert into package_contents(id,organization_id,package_id,kind,value,ordinal) values (?,?,?,?,?,?)")
                         .params(UUID.randomUUID(),org,id,child.kind(),child.value(),++ordinal).update();
         }
         audit.record(actor,"AGGREGATION_IMPORT",shipmentId);
-        return get(org,shipmentId);
+        revisions.changed(org,shipmentId);
+        return get(org,shipmentId,head.revision());
     }
 
     static void validateImport(ImportInput input) {
@@ -69,20 +75,24 @@ public class AggregationService {
     private static boolean validRaw(String value) { return value!=null && !value.isBlank() && value.length()<=128; }
 
     @Transactional(readOnly=true) public View get(UUID org,UUID shipmentId) {
-        jdbc.sql("select id from shipments where id=? and organization_id=?").params(shipmentId,org)
-                .query(UUID.class).optional().orElseThrow(ApiException::notFound);
+        return get(org,shipmentId,revisions.head(org,shipmentId).revision());
+    }
+
+    @Transactional(readOnly=true) public View get(UUID org,UUID shipmentId,long revision) {
+        jdbc.sql("select shipment_id from shipment_revisions where organization_id=? and shipment_id=? and revision=?")
+                .params(org,shipmentId,revision).query(UUID.class).optional().orElseThrow(ApiException::notFound);
         var children=new HashMap<UUID,List<ContentInput>>();
         jdbc.sql("""
                 select c.package_id,c.kind,c.value from package_contents c
                 join package_units p on p.id=c.package_id and p.organization_id=c.organization_id
-                where p.organization_id=? and p.shipment_id=? order by c.package_id,c.ordinal
-                """).params(org,shipmentId).query((rs,n) -> {
+                where p.organization_id=? and p.shipment_id=? and p.shipment_revision=? order by c.package_id,c.ordinal
+                """).params(org,shipmentId,revision).query((rs,n) -> {
                     children.computeIfAbsent(rs.getObject("package_id",UUID.class),key -> new ArrayList<>())
                             .add(new ContentInput(rs.getString("kind"),rs.getString("value")));
                     return rs.getObject("package_id",UUID.class);
                 }).list();
-        var packages=jdbc.sql("select * from package_units where organization_id=? and shipment_id=? order by code,id")
-                .params(org,shipmentId).query((rs,n) -> new PackageView(rs.getObject("id",UUID.class),rs.getString("code"),
+        var packages=jdbc.sql("select * from package_units where organization_id=? and shipment_id=? and shipment_revision=? order by code,id")
+                .params(org,shipmentId,revision).query((rs,n) -> new PackageView(rs.getObject("id",UUID.class),rs.getString("code"),
                         rs.getString("type"),rs.getString("source"),rs.getTimestamp("received_at").toInstant(),
                         List.copyOf(children.getOrDefault(rs.getObject("id",UUID.class),List.of())))).list();
         return new View(shipmentId,packages);

@@ -18,6 +18,7 @@ public class Product {
     public boolean veterinaryRequired;
     public String source;
     public Instant receivedAt;
+    @Column(nullable=false) public long currentRevision=1;
     @OneToMany(cascade=CascadeType.ALL, orphanRemoval=true)
     @JoinColumn(name="product_id", nullable=false)
     @OrderBy("kind, value")

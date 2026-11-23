@@ -20,7 +20,7 @@ import java.util.Set;
 public class OpenApiConfiguration {
     @Bean OpenAPI applicationApi() {
         return new OpenAPI()
-                .info(new Info().title("Цифровой Контроль Партии").version("0.3.0")
+                .info(new Info().title("Цифровой Контроль Партии").version("0.4.0")
                         .description("Локальный MVP. HTTP Basic, глобально уникальные логины, организация из principal. "
                                 + "ADMIN управляет сотрудниками и каталогом; OPERATOR выполняет операции с поставками; "
                                 + "VIEWER читает данные и экспортирует отчёты. Все роли меняют собственный пароль."))
@@ -43,7 +43,15 @@ public class OpenApiConfiguration {
                 operation.getResponses().addApiResponse("400", new ApiResponse()
                         .description("Некорректный ввод, неизвестные JSON-поля или недействительный одноразовый токен."));
                 operation.getResponses().addApiResponse("403", new ApiResponse()
-                        .description("Недостаточно прав либо не пройдена проверка Origin/X-CKP-Request."));
+                         .description("Недостаточно прав либо не пройдена проверка Origin/X-CKP-Request."));
+                operation.getResponses().addApiResponse("409", new ApiResponse()
+                        .description("Конкурентное изменение версии, архивная поставка или повтор Idempotency-Key с другим содержимым."));
+                if (operation.getParameters()!=null) operation.getParameters().stream()
+                        .filter(p -> "Idempotency-Key".equals(p.getName())).forEach(p -> p
+                                .description("Ключ технического запроса: 1–128 видимых ASCII-символов. Область: организация, пользователь, операция и объект. "
+                                        + "В течение 24 часов тот же ключ и запрос возвращают исходный результат; другое содержимое — 409. "
+                                        + "Настоящий повторный скан использует новый ключ.")
+                                .schema(new StringSchema().minLength(1).maxLength(128)));
             }
             if (path.startsWith("/api/v1/users")) {
                 operation.getResponses().addApiResponse("403", new ApiResponse().description("Требуется роль ADMIN."));

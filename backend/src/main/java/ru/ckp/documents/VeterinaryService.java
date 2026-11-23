@@ -2,6 +2,7 @@ package ru.ckp.documents;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,12 +11,14 @@ import ru.ckp.identity.TenantPrincipal;
 import ru.ckp.integration.mercury.MercuryGateway;
 import ru.ckp.shared.ApiException;
 import ru.ckp.shared.Audit;
+import ru.ckp.shared.RevisionService;
 import ru.ckp.shipment.ShipmentService;
 import ru.ckp.verification.Finding;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @Service
@@ -48,20 +51,24 @@ public class VeterinaryService {
     private final ShipmentService shipments;
     private final Audit audit;
     private final MercuryGateway mercury;
+    private final RevisionService revisions;
     public VeterinaryService(JdbcClient jdbc,ShipmentService shipments,Audit audit,MercuryGateway mercury) {
-        this.jdbc=jdbc; this.shipments=shipments; this.audit=audit; this.mercury=mercury;
+        this(jdbc,shipments,audit,mercury,new RevisionService(jdbc));
+    }
+    @Autowired
+    public VeterinaryService(JdbcClient jdbc,ShipmentService shipments,Audit audit,MercuryGateway mercury,RevisionService revisions) {
+        this.jdbc=jdbc; this.shipments=shipments; this.audit=audit; this.mercury=mercury; this.revisions=revisions;
     }
 
     @Transactional public List<DocumentView> create(TenantPrincipal actor,UUID shipmentId,ImportInput input) {
         UUID org=actor.organizationId();
-        // Serialize imports for a shipment so duplicate checks and header reuse are atomic.
-        jdbc.sql("select id from shipments where id=? and organization_id=? for update").params(shipmentId,org)
-                .query(UUID.class).optional().orElseThrow(ApiException::notFound);
+        var head=revisions.lock(org,shipmentId);
+        revisions.assertEditable(head);
         validateImport(input);
-        Instant now=Instant.now();
+        Instant now=Instant.now().truncatedTo(ChronoUnit.MICROS);
         for (var document : input.documents()) {
-            var existing=jdbc.sql("select * from veterinary_documents where organization_id=? and shipment_id=? and number=?")
-                    .params(org,shipmentId,document.number()).query((rs,n) -> new Header(rs.getObject("id",UUID.class),
+            var existing=jdbc.sql("select * from veterinary_documents where organization_id=? and shipment_id=? and shipment_revision=? and number=?")
+                    .params(org,shipmentId,head.revision(),document.number()).query((rs,n) -> new Header(rs.getObject("id",UUID.class),
                             rs.getString("sender"),rs.getString("recipient"),rs.getString("sender_site"),rs.getString("recipient_site"),
                             rs.getString("imported_status"))).optional();
             UUID headerId;
@@ -72,9 +79,9 @@ public class VeterinaryService {
             } else {
                 headerId=UUID.randomUUID();
                 jdbc.sql("""
-                        insert into veterinary_documents(id,organization_id,shipment_id,number,sender,recipient,sender_site,
-                          recipient_site,imported_status,source,received_at,imported_by) values (?,?,?,?,?,?,?,?,?,?,?,?)
-                        """).params(headerId,org,shipmentId,document.number(),document.sender(),document.recipient(),document.senderSite(),
+                        insert into veterinary_documents(id,organization_id,shipment_id,shipment_revision,number,sender,recipient,sender_site,
+                          recipient_site,imported_status,source,received_at,imported_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        """).params(headerId,org,shipmentId,head.revision(),document.number(),document.sender(),document.recipient(),document.senderSite(),
                                 document.recipientSite(),document.status(),SOURCE,Timestamp.from(now),actor.userId()).update();
             }
             int count=jdbc.sql("select count(*) from veterinary_document_lines where organization_id=? and document_id=? and sku=? and batch_number=?")
@@ -88,7 +95,8 @@ public class VeterinaryService {
                             document.productionDate(),document.expiryDate(),Timestamp.from(now)).update();
             audit.record(actor,"VETERINARY_DOCUMENT_IMPORT",lineId);
         }
-        return list(org,shipmentId);
+        revisions.changed(org,shipmentId);
+        return list(org,shipmentId,head.revision());
     }
 
     static void validateImport(ImportInput input) {
@@ -111,22 +119,31 @@ public class VeterinaryService {
     }
 
     @Transactional(readOnly=true) public List<DocumentView> list(UUID org,UUID shipmentId) {
-        shipments.get(org,shipmentId);
+        return list(org,shipmentId,revisions.head(org,shipmentId).revision());
+    }
+
+    @Transactional(readOnly=true) public List<DocumentView> list(UUID org,UUID shipmentId,long revision) {
+        jdbc.sql("select shipment_id from shipment_revisions where organization_id=? and shipment_id=? and revision=?")
+                .params(org,shipmentId,revision).query(UUID.class).optional().orElseThrow(ApiException::notFound);
         return jdbc.sql("""
                 select l.id,l.document_id,d.number,l.batch_number,l.sku,l.quantity,l.unit,l.production_date,l.expiry_date,
                   d.sender,d.recipient,d.sender_site,d.recipient_site,d.imported_status,d.source,l.received_at
                 from veterinary_documents d join veterinary_document_lines l on l.document_id=d.id and l.organization_id=d.organization_id
-                where d.organization_id=? and d.shipment_id=? order by d.number,l.sku,l.batch_number
-                """).params(org,shipmentId).query((rs,n) -> new DocumentView(rs.getObject("id",UUID.class),rs.getObject("document_id",UUID.class),
+                where d.organization_id=? and d.shipment_id=? and d.shipment_revision=? order by d.number,l.sku,l.batch_number
+                """).params(org,shipmentId,revision).query((rs,n) -> new DocumentView(rs.getObject("id",UUID.class),rs.getObject("document_id",UUID.class),
                         rs.getString("number"),rs.getString("batch_number"),rs.getString("sku"),rs.getBigDecimal("quantity"),rs.getString("unit"),
                         rs.getObject("production_date",LocalDate.class),rs.getObject("expiry_date",LocalDate.class),rs.getString("sender"),
                         rs.getString("recipient"),rs.getString("sender_site"),rs.getString("recipient_site"),rs.getString("imported_status"),
                         rs.getString("source"),rs.getTimestamp("received_at").toInstant(),"UNKNOWN")).list();
     }
 
-    @Transactional(readOnly=true)
     public List<Finding> evaluate(UUID org,ShipmentService.ShipmentView shipment,List<CatalogService.ProductView> catalog,Instant now) {
         var documents=list(org,shipment.id());
+        return evaluateSnapshot(org,shipment,catalog,documents,now);
+    }
+
+    public List<Finding> evaluateSnapshot(UUID org,ShipmentService.ShipmentView shipment,List<CatalogService.ProductView> catalog,
+                                         List<DocumentView> documents,Instant now) {
         var findings=new ArrayList<>(VeterinaryRules.evaluate(shipment,catalog,documents,now));
         // Imported status never becomes authoritative, even if a future gateway accidentally returns a positive status.
         var checked=new HashSet<UUID>();

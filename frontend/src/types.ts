@@ -37,6 +37,7 @@ export interface PasswordSetup {
 
 export interface Product {
   id: string;
+  currentRevision?: number;
   sku: string;
   name: string;
   gtin: string;
@@ -70,6 +71,9 @@ export interface ShipmentLine {
 
 export interface Shipment {
   id: string;
+  currentRevision?: number;
+  inputVersion?: number;
+  archivedAt?: string | null;
   reference: string;
   manufacturer: string;
   plannedShipDate: string;
@@ -87,6 +91,7 @@ export interface Verification {
   checkedAt: string;
   limitations: string[];
   snapshot?: {
+    inputs?: { shipmentRevision?: number; inputVersion?: number };
     shipment?: Shipment;
     physicalSamples?: ScanSession[];
     aggregation?: unknown;
@@ -118,6 +123,7 @@ export interface ScanEvent {
 }
 export interface ScanSession {
   id: string;
+  shipmentRevision?: number;
   shipmentId: string;
   status: string;
   digitalStatus: string;
@@ -143,6 +149,11 @@ export interface VeterinaryDocument {
 
 export interface UpdDocument {
   id: string;
+  revision?: number;
+  shipmentRevision?: number;
+  createdBy?: string;
+  reason?: string;
+  previousId?: string | null;
   source: 'MANUFACTURER_IMPORT';
   format: 'CKP_JSON' | 'FNS_5_03';
   receivedAt: string;
@@ -160,4 +171,43 @@ export interface UpdDocument {
         identifiers: { kind: 'CODE' | 'PACKAGE'; raw: string }[] }[];
     }[];
   };
+}
+
+export type Freshness = 'CURRENT' | 'STALE' | 'UNKNOWN' | 'NONE';
+export interface ShipmentState {
+  lifecycle: 'DRAFT' | 'CHECKED' | 'ARCHIVED';
+  currentRevision: number;
+  inputVersion: number;
+  lastVerificationId: string | null;
+  freshness: Freshness;
+  issueCount: number;
+}
+export interface Revision<T> {
+  revision: number;
+  createdAt: string;
+  createdBy: string;
+  reason: string;
+  data?: T;
+}
+export interface VerificationState {
+  id: string;
+  shipmentRevision: number | null;
+  freshness: Freshness;
+}
+export interface Issue {
+  ruleId: string;
+  objectId: string;
+  status: string;
+  source: string;
+  explanation: string;
+  recommendation: string;
+  shipmentRevision: number | null;
+  lineId?: string | null;
+  sku?: string | null;
+  batchNumber?: string | null;
+  productId?: string | null;
+  field?: string | null;
+  target: 'SHIPMENT' | 'CATALOG' | 'UPD' | 'EXTERNAL' | 'NONE';
+  expected?: unknown;
+  actual?: unknown;
 }

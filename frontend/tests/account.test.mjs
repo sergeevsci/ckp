@@ -55,6 +55,27 @@ test('authenticated requests use UTF-8 Basic, omit browser credentials, and neve
   assert.deepEqual(Object.keys(api), []);
 });
 
+test('idempotent retry after a lost response reuses the same key and request', async t => {
+  const requests = [];
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push({ url, ...options });
+    if (++calls === 1) throw new TypeError('response lost');
+    return new Response(JSON.stringify({ id: 'session-1' }), { status: 200 });
+  });
+  const api = new Api('operator', 'password');
+  await assert.rejects(
+    api.postIdempotent('/shipments/shipment-1/scan-sessions'),
+    error => error instanceof ApiError && error.code === 'NETWORK',
+  );
+  assert.deepEqual(await api.postIdempotent('/shipments/shipment-1/scan-sessions'), { id: 'session-1' });
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].url, requests[1].url);
+  assert.equal(requests[0].body, requests[1].body);
+  assert.equal(requests[0].headers['Idempotency-Key'], requests[1].headers['Idempotency-Key']);
+  assert.ok(requests[0].headers['Idempotency-Key']);
+});
+
 test('anonymous setup sends only the contract body and no Authorization, URL, storage or logs', async t => {
   const requests = [];
   const forbidden = () => { throw new Error('Secret persistence or logging attempted'); };

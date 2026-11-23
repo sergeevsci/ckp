@@ -42,9 +42,11 @@ public class IdentityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/password-setup").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/me/change-password").authenticated()
                         .requestMatchers(HttpMethod.GET, "/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/import", "/api/v1/demo/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/import", "/api/v1/products/*/revisions", "/api/v1/demo/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST,
-                                "/api/v1/shipments/import", "/api/v1/shipments/*/verifications",
+                                 "/api/v1/shipments/import", "/api/v1/shipments/*/verifications",
+                                 "/api/v1/shipments/*/revisions", "/api/v1/shipments/*/archive",
+                                 "/api/v1/shipments/*/upd/revisions",
                                 "/api/v1/shipments/*/upd", "/api/v1/shipments/*/upd/xml",
                                 "/api/v1/shipments/*/veterinary-documents", "/api/v1/shipments/*/aggregation",
                                 "/api/v1/shipments/*/scan-sessions", "/api/v1/scan-sessions/*/events").hasAnyRole("ADMIN","OPERATOR")

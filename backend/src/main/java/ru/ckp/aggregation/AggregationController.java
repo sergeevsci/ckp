@@ -15,7 +15,8 @@ public class AggregationController {
                                                        @Valid @RequestBody AggregationService.ImportInput input) {
         return service.create(actor,id,input);
     }
-    @GetMapping public AggregationService.View get(@AuthenticationPrincipal TenantPrincipal actor,@PathVariable UUID id) {
-        return service.get(actor.organizationId(),id);
+    @GetMapping public AggregationService.View get(@AuthenticationPrincipal TenantPrincipal actor,@PathVariable UUID id,
+                                                  @RequestParam(required=false) Long revision) {
+        return revision==null?service.get(actor.organizationId(),id):service.get(actor.organizationId(),id,revision);
     }
 }

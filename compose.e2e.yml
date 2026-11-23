@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ckp_e2e
+      POSTGRES_USER: ckp_e2e
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?E2E harness must generate DATABASE_PASSWORD}
+    volumes:
+      - e2e-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ckp_e2e -d ckp_e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  backend:
+    build:
+      context: ./backend
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ckp_e2e
+      DATABASE_USER: ckp_e2e
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?E2E harness must generate DATABASE_PASSWORD}
+      CKP_ADMIN_USER: ${E2E_ADMIN_USER:?}
+      CKP_ADMIN_PASSWORD: ${E2E_ADMIN_PASSWORD:?}
+      CKP_ORGANIZATION_NAME: Playwright isolated test org
+      CKP_ORGANIZATION_INN: "1234567890"
+      CKP_ALLOWED_ORIGINS: http://localhost:${E2E_PORT:?E2E harness must select E2E_PORT},http://127.0.0.1:${E2E_PORT:?E2E harness must select E2E_PORT}
+      CKP_CHZ_MODE: MOCK
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/api/health >/dev/null"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+    depends_on:
+      postgres:
+        condition: service_healthy
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:${E2E_PORT:?E2E harness must select E2E_PORT}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  e2e-postgres:

@@ -14,10 +14,15 @@ import java.util.UUID;
 public class ApiErrors {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<?> api(ApiException ex) { return ResponseEntity.status(ex.status).body(Map.of("code", ex.code, "message", ex.getMessage())); }
-    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class, org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
+            org.springframework.web.bind.ServletRequestBindingException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
     ResponseEntity<?> invalid(Exception ex) { return ResponseEntity.badRequest().body(Map.of("code", "INVALID_INPUT", "message", "Некорректный формат или обязательные поля запроса")); }
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<?> conflict(Exception ex) { return ResponseEntity.status(409).body(Map.of("code", "CONFLICT", "message", "Запись уже существует или нарушена связь данных")); }
+    @ExceptionHandler(org.springframework.dao.ConcurrencyFailureException.class)
+    ResponseEntity<?> concurrent(Exception ex) { return ResponseEntity.status(409).body(Map.of("code","CONCURRENT_CHANGE",
+            "message","Данные изменяются другим пользователем. Обновите данные и повторите действие")); }
     @ExceptionHandler(Exception.class)
     ResponseEntity<?> unexpected(Exception ex) {
         String trace = UUID.randomUUID().toString();

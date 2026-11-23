@@ -17,6 +17,10 @@ public class VerificationRun {
     public String executionState;
     public String ruleVersion;
     public Instant checkedAt;
+    public Long shipmentRevision;
+    public Long inputVersion;
+    public Long catalogVersion;
+    @Column(length=64) public String inputFingerprint;
     @Column(columnDefinition="text") public String snapshot;
     @Column(columnDefinition="text") public String limitations;
     @OneToMany(cascade=CascadeType.ALL) @JoinColumn(name="run_id",nullable=false)

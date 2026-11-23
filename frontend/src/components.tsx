@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { errorText } from './api';
 import { csvHeaders, importCsv, MAX_IMPORT_BYTES, type CsvKind } from './csv';
+import { useUnsavedChanges } from './navigation';
 
 export function Alert({ children }: { children: ReactNode }) {
   return <div className="alert error" role="alert">{children}</div>;
@@ -31,6 +32,8 @@ export function JsonEditor({ title, description, initialValue, onSubmit, csvKind
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [baseline, setBaseline] = useState(text);
+  useUnsavedChanges(busy || text !== baseline, title);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -41,6 +44,7 @@ export function JsonEditor({ title, description, initialValue, onSubmit, csvKind
       const value: unknown = JSON.parse(text);
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Ожидается JSON-объект.');
       await onSubmit(value);
+      setBaseline(text);
       setSuccess(true);
     } catch (error) {
       setError(error instanceof SyntaxError ? 'Некорректный JSON. Проверьте кавычки, запятые и скобки.' : errorText(error));

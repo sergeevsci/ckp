@@ -17,7 +17,10 @@ public class Shipment {
     public LocalDate plannedShipDate;
     public Instant createdAt;
     public String source;
-    @OneToMany(cascade=CascadeType.ALL, orphanRemoval=true) @JoinColumn(name="shipment_id",nullable=false)
+    public long currentRevision=1;
+    @Column(insertable=false,updatable=false) public long inputVersion=1;
+    public Instant archivedAt;
+    @OneToMany(cascade={CascadeType.PERSIST,CascadeType.MERGE}) @JoinColumn(name="shipment_id",nullable=false)
     @OrderBy("lineNumber") public List<Item> lines = new ArrayList<>();
 
     @Entity @Table(name="production_batches")
@@ -37,6 +40,7 @@ public class Shipment {
         @Id public UUID id;
         public UUID organizationId;
         public int lineNumber;
+        public long shipmentRevision=1;
         public String sku;
         @ManyToOne(cascade=CascadeType.ALL, optional=false) @JoinColumn(name="batch_id") public Batch batch;
         public BigDecimal quantity;

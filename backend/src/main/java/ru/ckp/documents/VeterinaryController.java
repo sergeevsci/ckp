@@ -16,7 +16,8 @@ public class VeterinaryController {
                                                                    @Valid @RequestBody VeterinaryService.ImportInput input) {
         return service.create(actor,id,input);
     }
-    @GetMapping public List<VeterinaryService.DocumentView> list(@AuthenticationPrincipal TenantPrincipal actor,@PathVariable UUID id) {
-        return service.list(actor.organizationId(),id);
+    @GetMapping public List<VeterinaryService.DocumentView> list(@AuthenticationPrincipal TenantPrincipal actor,@PathVariable UUID id,
+                                                               @RequestParam(required=false) Long revision) {
+        return revision==null?service.list(actor.organizationId(),id):service.list(actor.organizationId(),id,revision);
     }
 }

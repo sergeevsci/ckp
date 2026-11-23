@@ -19,8 +19,9 @@ public class ApiController {
     private final CatalogService catalog;
     private final ShipmentService shipments;
     private final VerificationService verification;
-    public ApiController(CatalogService catalog,ShipmentService shipments,VerificationService verification) {
-        this.catalog=catalog; this.shipments=shipments; this.verification=verification;
+    private final IdempotencyService idempotency;
+    public ApiController(CatalogService catalog,ShipmentService shipments,VerificationService verification,IdempotencyService idempotency) {
+        this.catalog=catalog; this.shipments=shipments; this.verification=verification; this.idempotency=idempotency;
     }
     @GetMapping("/api/health") public Map<String,String> health() { return Map.of("status","UP"); }
     @GetMapping("/api/v1/products") public List<CatalogService.ProductView> products(@AuthenticationPrincipal TenantPrincipal user) { return catalog.list(user.organizationId()); }
@@ -30,7 +31,10 @@ public class ApiController {
         return shipments.list(user.organizationId(),page).stream().map(s -> new ShipmentService.ShipmentSummary(s.id(),s.reference(),s.manufacturer(),s.plannedShipDate(),s.lineCount(),verification.latestStatus(user.organizationId(),s.id()))).toList();
     }
     @PostMapping("/api/v1/shipments/import") @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
-    public ShipmentService.ShipmentView create(@AuthenticationPrincipal TenantPrincipal user,@Valid @RequestBody ShipmentService.ShipmentInput input) { return shipments.create(user,input); }
+    public ShipmentService.ShipmentView create(@AuthenticationPrincipal TenantPrincipal user,@Valid @RequestBody ShipmentService.ShipmentInput input,
+                                               @RequestHeader(value="Idempotency-Key",required=false) String key) {
+        return idempotency.execute(user,key,"SHIPMENT_CREATE",null,input,ShipmentService.ShipmentView.class,() -> shipments.create(user,input));
+    }
     @GetMapping("/api/v1/shipments/{id}") public ShipmentService.ShipmentView shipment(@AuthenticationPrincipal TenantPrincipal user,@PathVariable UUID id) { return shipments.get(user.organizationId(),id); }
     @PostMapping("/api/v1/shipments/{id}/verifications") @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     public VerificationService.Report verify(@AuthenticationPrincipal TenantPrincipal user,@PathVariable UUID id) { return verification.run(user,id); }
